@@ -1,0 +1,18 @@
+{
+  "run_sql": {
+    "description": "Run one read-only SQL query on SEC 10-K financial data (SQLite) and return the rows.\n\n    Table: financials(company, cik, period_end, metric, value, adsh)\n    - company: TEXT, uppercase legal name, e.g. 'MICROSOFT CORP'. Match with LIKE '%MICROSOFT%', not =.\n    - cik: INTEGER, SEC company id.\n    - period_end: INTEGER YYYYMMDD, the last day of the company's fiscal year (e.g. 20240630 for a year ending June 30, 2024).\n    - metric: one of 'revenue', 'net_income', 'operating_cash_flow', 'total_assets', 'total_liabilities' (lowercase).\n    - value: REAL, in US dollars (not millions). 123000000000 means $123 billion.\n    - adsh: TEXT, id of the 10-K filing the number comes from.\n\n    Data notes:\n    - Each company has several years of data. Always filter on period_end to pick one year.\n    - Companies end their fiscal years on different dates. For one company, \"fiscal year N\" is its year whose\n      period_end falls in N. For a question across several companies, use fiscal years ending in calendar\n      year N, and say in your answer that this is the definition you used.\n    - Only about 340 companies are in the table. If a company is not found, say so; never use numbers from memory.\n    - revenue is incomplete for banks and other financial companies (no interest income). Do not rank them on revenue.\n\n    Returns {\"columns\", \"rows\", \"truncated\"} or {\"error\": ...}. If truncated is true, there are more rows than shown.\n    The SQL you ran is attached to your answer automatically; do not repeat it.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sql": {
+          "title": "Sql",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sql"
+      ],
+      "title": "run_sqlArguments"
+    }
+  }
+}

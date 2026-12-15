@@ -1,0 +1,210 @@
+[
+  {
+    "type": "human",
+    "data": {
+      "content": "What was Microsoft's revenue in fiscal year 2026?",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": "076ddce4-a874-4600-9ff6-88dcb9934c6b"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [],
+      "additional_kwargs": {
+        "function_call": {
+          "name": "run_sql",
+          "arguments": "{\"sql\": \"SELECT company, period_end, metric, value FROM financials WHERE company LIKE '%MICROSOFT%' AND metric = 'revenue'\"}"
+        },
+        "__gemini_function_call_thought_signatures__": {
+          "call_11817488770966494661": "EqQBCqEBAVjVB3sdAHKHdhkq1eJ1JOBIe4KXtcOoOHX5EaoWpJpdqSmw9pjngcgJic/2UYzWIUqNaEhWThPv6aBZjhMHPWiqF1rBRmQuuQeUm9tbzeqZ4h73ZNhZQHfyHgpzeuX5ag1QzErxvkXjfqSz8CQm1FBgXPFOYF4ZeRCBLzFKqF6q+Ah+vTOTClLqMXFci9BJwZuSG7cJZiwu/nAfY0O/aOc="
+        }
+      },
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "tool_call",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a2622e-9070-7106-84f3-ab58d75c0172-0",
+      "tool_calls": [
+        {
+          "name": "run_sql",
+          "args": {
+            "sql": "SELECT company, period_end, metric, value FROM financials WHERE company LIKE '%MICROSOFT%' AND metric = 'revenue'"
+          },
+          "id": "call_11817488770966494661",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 716,
+        "output_tokens": 40,
+        "total_tokens": 756,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  },
+  {
+    "type": "tool",
+    "data": {
+      "content": "{\"columns\": [\"company\", \"period_end\", \"metric\", \"value\"], \"rows\": [[\"MICROSOFT CORP\", 20240630, \"revenue\", 245122000000.0], [\"MICROSOFT CORP\", 20250630, \"revenue\", 281724000000.0], [\"MICROSOFT CORP\", 20260630, \"revenue\", 331839000000.0]], \"truncated\": false}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "run_sql",
+      "id": "adcf2a17-dfa7-4a84-b5ba-39e581869889",
+      "tool_call_id": "call_11817488770966494661",
+      "artifact": null,
+      "status": "success"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Microsoft's revenue in fiscal year 2026 was $331,839,000,000 (for the period ending June 30, 2026).",
+          "extras": {
+            "signature": "EqQBCqEBAVjVB3s6dCbbzb1L0cxCvH7rNaqQQaKbLVuFXjZjZmkKFaaQSiVeHTWtxthtnvJYmDgii6BJusVx/Tu0nkIN7zmaa+zGAtTNQV9nHElSDRvF6yT90LXd2YdNrmctDxjeFcEs5bpWkhEhQpM9DUo+tKFn9g4aWd9u7EBp0L+Sw2AE60b+yX35vEcuBywbs96oCJu/lc+iYynHVPf3QXayKZ4="
+          }
+        }
+      ],
+      "additional_kwargs": {},
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "stop",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a2622e-92d7-7510-b85d-b44676dca563-0",
+      "tool_calls": [],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 887,
+        "output_tokens": 45,
+        "total_tokens": 932,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  },
+  {
+    "type": "human",
+    "data": {
+      "content": "And Intuit?",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": "1d85b19b-fb23-4237-a556-e1aab98bd69e"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [],
+      "additional_kwargs": {
+        "function_call": {
+          "name": "run_sql",
+          "arguments": "{\"sql\": \"SELECT company, period_end, value FROM financials WHERE company LIKE '%INTUIT%' AND metric = 'revenue' AND period_end LIKE '2026%'\"}"
+        },
+        "__gemini_function_call_thought_signatures__": {
+          "call_16333574106020530212": "EqQBCqEBAVjVB3tUylb1fzIcKj3zAE9SDBaFTZlZZ0HqAivf232T6xDsmvBLeqaYx6of33YAm+mNEUMb8Gb2OmjhKDRKlMlAN/ni0YgMCt9m8EDf0EL5xpRjUQ3Yc14ffsGqfmkWmNsJ+qTsHoeT3an02EeZoKqdYcUhKQS0xxNTqBUmukHV6Z7+7vYOi/H7wuLgm/jK1jjXY87PQaEKYzXfUiPKynk="
+        }
+      },
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "tool_call",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a2622e-e302-7659-ad42-1ed62653e30f-0",
+      "tool_calls": [
+        {
+          "name": "run_sql",
+          "args": {
+            "sql": "SELECT company, period_end, value FROM financials WHERE company LIKE '%INTUIT%' AND metric = 'revenue' AND period_end LIKE '2026%'"
+          },
+          "id": "call_16333574106020530212",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 767,
+        "output_tokens": 49,
+        "total_tokens": 816,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  },
+  {
+    "type": "tool",
+    "data": {
+      "content": "{\"columns\": [\"company\", \"period_end\", \"value\"], \"rows\": [[\"INTUIT INC.\", 20260731, 21448000000.0]], \"truncated\": false}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "run_sql",
+      "id": "8e7d7afe-8d69-4707-ac04-b149918179bf",
+      "tool_call_id": "call_16333574106020530212",
+      "artifact": null,
+      "status": "success"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Intuit's revenue in fiscal year 2026 was $21,448,000,000 (for the period ending July 31, 2026).",
+          "extras": {
+            "signature": "EqQBCqEBAVjVB3t4vgthIF7rIFKeOhM1sWTlEgZROAgNEq68ldARYMhKeQWU2nSbHHFAa18mWrMlg/q4w03L6KyGyCfrwbACc1VivApagAVIBeryuE+r32+gwHZoNts4FpS4nNsZx2DWIqn5dHDw35zFTROnP02Qx6afKuj93Q4L+NZbv6555QAsfLEEJiR43MF3SNxFYWP6AtboSIJ2Ofl5pMY48Ao="
+          }
+        }
+      ],
+      "additional_kwargs": {},
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "stop",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a2622e-e580-76d9-b686-fbbb0ef8ad9e-0",
+      "tool_calls": [],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 875,
+        "output_tokens": 45,
+        "total_tokens": 920,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  }
+]

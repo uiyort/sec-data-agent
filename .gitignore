@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.env
+
+# Local logs (may contain errors / prompts)
+logs/
+
+# Large data: SEC raw downloads and generated databases (data/sales.csv stays tracked)
+data/raw/
+data/*.db
+
+# Week 6: embedding index, regenerated from data/fsds.db
+data/company_index.json

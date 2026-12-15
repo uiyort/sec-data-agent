@@ -1,0 +1,106 @@
+[
+  {
+    "type": "human",
+    "data": {
+      "content": "What was Microsoft's revenue in fiscal year 2026?",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": "e76c4f10-fe9b-4828-953c-eda8dfa837fe"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [],
+      "additional_kwargs": {
+        "function_call": {
+          "name": "run_sql",
+          "arguments": "{\"sql\": \"SELECT company, period_end, metric, value FROM financials WHERE company LIKE '%MICROSOFT%' AND metric = 'revenue'\"}"
+        },
+        "__gemini_function_call_thought_signatures__": {
+          "call_11232040878436930523": "EqQBCqEBAVjVB3tYSxUXUEnzLLy3/KCfq/mHNOAYPGAtCMi7rdRleBTvUMd6gF01tnzHNVW+JQVhdFatw73sVHCVKVmZOvQkWiPutcCt1oH2d8VhKp+Ix9XRu2p3Yx85yykrLYmrUO4nURGTBkeK10uE5OKkM/8oivldu8LImUPTwH+1Yv8SMb1CiRFGIVxTTWAZaaBYt5jRIqH4OH9BhcJWOJb7jOY="
+        }
+      },
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "tool_call",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a25b2a-ee5b-7338-b0c7-096fe475e81e-0",
+      "tool_calls": [
+        {
+          "name": "run_sql",
+          "args": {
+            "sql": "SELECT company, period_end, metric, value FROM financials WHERE company LIKE '%MICROSOFT%' AND metric = 'revenue'"
+          },
+          "id": "call_11232040878436930523",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 654,
+        "output_tokens": 40,
+        "total_tokens": 694,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  },
+  {
+    "type": "tool",
+    "data": {
+      "content": "{\"columns\": [\"company\", \"period_end\", \"metric\", \"value\"], \"rows\": [[\"MICROSOFT CORP\", 20240630, \"revenue\", 245122000000.0], [\"MICROSOFT CORP\", 20250630, \"revenue\", 281724000000.0], [\"MICROSOFT CORP\", 20260630, \"revenue\", 331839000000.0]], \"truncated\": false}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "run_sql",
+      "id": "bbed08fb-a101-4941-a8be-cb30f9441017",
+      "tool_call_id": "call_11232040878436930523",
+      "artifact": null,
+      "status": "success"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Microsoft's revenue in fiscal year 2026 (for the period ending June 30, 2026) was $331,839,000,000.",
+          "extras": {
+            "signature": "EqQBCqEBAVjVB3sR6o1OPvQ2SRWhwZ6sfPfHqOqi33Tum/UdHJnG9B2e+k5hD+vSKxinCSP5scdWc5Eq5GGpnMhAoDRy32YsS7zuHWrqIRxbGuslYSlsakBYDcWvZOvzNY7MkuiwI2lXiu4T2VGSErlLqHTqgjrIUT0sW5SLPb4xZD1qYS/vvquBOm9oSwyiCPPCTTR8gxZcyEh8dlnC4MTGBlx6MaY="
+          }
+        }
+      ],
+      "additional_kwargs": {},
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "stop",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a25b2a-f261-72aa-8e3f-e80e9745d015-0",
+      "tool_calls": [],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 825,
+        "output_tokens": 46,
+        "total_tokens": 871,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  }
+]

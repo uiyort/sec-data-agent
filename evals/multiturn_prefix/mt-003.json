@@ -1,0 +1,222 @@
+[
+  {
+    "type": "human",
+    "data": {
+      "content": "What was Cintas's revenue in each fiscal year in the data?",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": "ca96c0a5-7e02-4e8d-833d-66dd21808128"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [],
+      "additional_kwargs": {
+        "function_call": {
+          "name": "run_sql",
+          "arguments": "{\"sql\": \"SELECT period_end, value FROM financials WHERE company LIKE '%CINTAS%' AND metric = 'revenue' ORDER BY period_end\"}"
+        },
+        "__gemini_function_call_thought_signatures__": {
+          "call_10363254456051575778": "EqQBCqEBAVjVB3sfuVd5fNtXUiYpSRmNv7RdMlsNFa14i03H9Guxc9mzxxBHUJAuCPfLZcvdbQ0+UPE5MjX5FVzJ+RIP8uRjeOZTqdlscFv+JZ2tOnFp2B8/em0d6Wkz9tJnEPcYw2fRLjjJtbFcj2kOGoX2iFvhn6uPrKQwoatzi5RchuU10soPkLBr20jAppyXVKmZ6BQIPHupe7yWBwOwdfI/luI="
+        }
+      },
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "tool_call",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a25b2b-95d4-7792-974c-05c3292a8c3c-0",
+      "tool_calls": [
+        {
+          "name": "run_sql",
+          "args": {
+            "sql": "SELECT period_end, value FROM financials WHERE company LIKE '%CINTAS%' AND metric = 'revenue' ORDER BY period_end"
+          },
+          "id": "call_10363254456051575778",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 654,
+        "output_tokens": 42,
+        "total_tokens": 696,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  },
+  {
+    "type": "tool",
+    "data": {
+      "content": "{\"columns\": [\"period_end\", \"value\"], \"rows\": [[20240531, 9596615000.0], [20250531, 10340181000.0], [20260531, 11264761000.0]], \"truncated\": false}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "run_sql",
+      "id": "7ff0d14c-3369-4491-b6d0-a309add2f10b",
+      "tool_call_id": "call_10363254456051575778",
+      "artifact": null,
+      "status": "success"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [],
+      "additional_kwargs": {
+        "function_call": {
+          "name": "run_sql",
+          "arguments": "{\"sql\": \"SELECT company FROM financials WHERE company LIKE '%CINTAS%' LIMIT 1\"}"
+        },
+        "__gemini_function_call_thought_signatures__": {
+          "call_1943408659697202219": "EqQBCqEBAVjVB3stmY1o8Vw+tXp966ftibhU+94tgfTnkA7o7INhJsbcjfkQ5b2yKKS/ppLyuYntHiqL1QmXq6JwEEoEcKcVLYTTj1rrjjbHVmTk+13XzfZICEEj9hU4MFclyfiosVNSdNoZ5INWlXc6P7X1n/7XhwKGSeY1QQ/hQQLMSu72fwtZRztnXwio13I2NHj4wyGyjbDmJzlPm4Wfp3mAJrQ="
+        }
+      },
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "tool_call",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a25b2b-98ce-76eb-8fc6-4fef615f1c8b-0",
+      "tool_calls": [
+        {
+          "name": "run_sql",
+          "args": {
+            "sql": "SELECT company FROM financials WHERE company LIKE '%CINTAS%' LIMIT 1"
+          },
+          "id": "call_1943408659697202219",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 785,
+        "output_tokens": 30,
+        "total_tokens": 815,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  },
+  {
+    "type": "tool",
+    "data": {
+      "content": "{\"columns\": [\"company\"], \"rows\": [[\"CINTAS CORP\"]], \"truncated\": false}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "run_sql",
+      "id": "e1f9ba59-e57d-4f7c-b15e-a8cf66075937",
+      "tool_call_id": "call_1943408659697202219",
+      "artifact": null,
+      "status": "success"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [],
+      "additional_kwargs": {
+        "function_call": {
+          "name": "run_sql",
+          "arguments": "{\"sql\": \"SELECT period_end, value FROM financials WHERE company = 'CINTAS CORP' AND metric = 'revenue' ORDER BY period_end\"}"
+        },
+        "__gemini_function_call_thought_signatures__": {
+          "call_5785868223188388374": "EqQBCqEBAVjVB3svGl+fmF4//lEX9QWY+VO1lLQp6cgzs65rzmB2d8EhK/yPrzQQi0bNIEZsV5p0H6gmetTd894sZ2NAFKqOlIjexL2Smq9GnqiIbOX6iiHf2APQy+o03om31SdV3sn22dfhHix7wnad7sOF6xhW5w8E305/dXj+2TSZhlqLL/a6ZYVBWpOmMmsrYe2cXP/Vpr9S2qrTQ/KOzotTiiY="
+        }
+      },
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "tool_call",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a25b2b-9bcd-7418-aa7a-64dab6d434df-0",
+      "tool_calls": [
+        {
+          "name": "run_sql",
+          "args": {
+            "sql": "SELECT period_end, value FROM financials WHERE company = 'CINTAS CORP' AND metric = 'revenue' ORDER BY period_end"
+          },
+          "id": "call_5785868223188388374",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 843,
+        "output_tokens": 43,
+        "total_tokens": 886,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  },
+  {
+    "type": "tool",
+    "data": {
+      "content": "{\"columns\": [\"period_end\", \"value\"], \"rows\": [[20240531, 9596615000.0], [20250531, 10340181000.0], [20260531, 11264761000.0]], \"truncated\": false}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "run_sql",
+      "id": "e90d0c76-0f21-432c-bbe0-6d22671e6896",
+      "tool_call_id": "call_5785868223188388374",
+      "artifact": null,
+      "status": "success"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [
+        {
+          "type": "text",
+          "text": "For Cintas Corp, the revenue in each fiscal year in the data was:\n\n- Fiscal year ending May 31, 2024: $9,596,615,000\n- Fiscal year ending May 31, 2025: $10,340,181,000\n- Fiscal year ending May 31, 2026: $11,264,761,000",
+          "extras": {
+            "signature": "EqQBCqEBAVjVB3t/VbIBthiNUabx/yBzo861cTNXabe/nE5AuKl7BFgE9YxWlAmSSJUpHaR1uC5wrIgAGW/jnZaVIOiDZNLHSg3arlIzm6/GnG49V0fBDuUs9qagt+kFkKrZzYMnbSHxva21A7Sxg8Zq0FMsvKLZtxviUeLK9ucb7YDrf4D81MS6lQ6CaM8NykZ0MBvG1jMHTln20GsUX8ILRUCMevE="
+          }
+        }
+      ],
+      "additional_kwargs": {},
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "stop",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a25b2b-9e53-722d-840f-0927c42a4f3f-0",
+      "tool_calls": [],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 975,
+        "output_tokens": 108,
+        "total_tokens": 1083,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  }
+]

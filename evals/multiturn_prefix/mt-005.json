@@ -1,0 +1,106 @@
+[
+  {
+    "type": "human",
+    "data": {
+      "content": "What was Intuit's net income in fiscal year 2026?",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": "b3ab4588-4c02-4dc2-9959-9cd2a0107d73"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [],
+      "additional_kwargs": {
+        "function_call": {
+          "name": "run_sql",
+          "arguments": "{\"sql\": \"SELECT company, period_end, metric, value FROM financials WHERE company LIKE '%INTUIT%' AND metric = 'net_income'\"}"
+        },
+        "__gemini_function_call_thought_signatures__": {
+          "call_10988852629727568320": "EqQBCqEBAVjVB3uz9U9n90hESLHTdzK53vR+7DkzBu5FGtX2GYR88y2vLdak9L5tB/97ur4/pXZouaU1IlpqCtKPdKFDhUL08xfiAvW8KiYgSM/UiYR3LqG/m4WWPysN649lIQNwfERs/pYP9bHCxwoZ7WeGek1/px/Eb/RmDEx9GTl8QY+cCTMcHvrCP4UdVt/bGKpXdjuCO/h5yD/rUtOyRc5rlKc="
+        }
+      },
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "tool_call",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a25cc8-1acd-7314-8f78-74acb595e25e-0",
+      "tool_calls": [
+        {
+          "name": "run_sql",
+          "args": {
+            "sql": "SELECT company, period_end, metric, value FROM financials WHERE company LIKE '%INTUIT%' AND metric = 'net_income'"
+          },
+          "id": "call_10988852629727568320",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 656,
+        "output_tokens": 42,
+        "total_tokens": 698,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  },
+  {
+    "type": "tool",
+    "data": {
+      "content": "{\"columns\": [\"company\", \"period_end\", \"metric\", \"value\"], \"rows\": [[\"INTUIT INC.\", 20240731, \"net_income\", 2963000000.0], [\"INTUIT INC.\", 20250731, \"net_income\", 3869000000.0], [\"INTUIT INC.\", 20260731, \"net_income\", 4566000000.0]], \"truncated\": false}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "run_sql",
+      "id": "46dbaeac-7957-45ee-977d-8a78744da4ca",
+      "tool_call_id": "call_10988852629727568320",
+      "artifact": null,
+      "status": "success"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Intuit's net income in fiscal year 2026 (fiscal year ended July 31, 2026) was $4,566,000,000.",
+          "extras": {
+            "signature": "EqQBCqEBAVjVB3u5UC4gpGV+3pXsVwbfeJ/K5vYjKEG1hBUPiPwxeKy3X4oYoGP/6f7JXvr62a0Hts7NHLyReJ2QaHbSAHq21WzyagV9/ZExW5ltYyyNn0K7WALtE5faK0qJKLidP0pb9bb23vpHThaq4Ryi2jOQKK3T7guyXBZSZ4M/WK5sYhvhdFuxjofRdlu37GfQqxLhNQtfZZreeo7b5ITxNss="
+          }
+        }
+      ],
+      "additional_kwargs": {},
+      "response_metadata": {
+        "finish_reason": "STOP",
+        "model_name": "gemini-3.5-flash-lite",
+        "safety_ratings": [],
+        "normalized_finish_reason": "stop",
+        "model_provider": "google_genai"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a25cc8-1d26-7274-8441-590eba173be6-0",
+      "tool_calls": [],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 832,
+        "output_tokens": 45,
+        "total_tokens": 877,
+        "input_token_details": {
+          "cache_read": 0
+        }
+      }
+    }
+  }
+]

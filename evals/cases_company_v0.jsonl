@@ -1,0 +1,20 @@
+{"id": "co-001", "category": "full name or case", "query": "microsoft corp", "expected": ["MICROSOFT CORP"]}
+{"id": "co-002", "category": "full name or case", "query": "Nike", "expected": ["NIKE, INC."]}
+{"id": "co-003", "category": "short name", "query": "Cisco", "expected": ["CISCO SYSTEMS, INC."]}
+{"id": "co-004", "category": "short name", "query": "Sysco", "expected": ["SYSCO CORP"]}
+{"id": "co-005", "category": "punctuation or website", "query": "1-800-Flowers.com", "expected": ["1 800 FLOWERS COM INC"]}
+{"id": "co-006", "category": "punctuation or website", "query": "Gold.com", "expected": ["GOLD.COM, INC."]}
+{"id": "co-007", "category": "abbreviation", "query": "P&G", "expected": ["PROCTER & GAMBLE CO"]}
+{"id": "co-008", "category": "abbreviation", "query": "ADP", "expected": ["AUTOMATIC DATA PROCESSING INC"]}
+{"id": "co-009", "category": "abbreviation", "query": "MSG Sports", "expected": ["MADISON SQUARE GARDEN SPORTS CORP."]}
+{"id": "co-010", "category": "typo or accent", "query": "Proctor and Gamble", "expected": ["PROCTER & GAMBLE CO"]}
+{"id": "co-011", "category": "typo or accent", "query": "Estée Lauder", "expected": ["ESTEE LAUDER COMPANIES INC"]}
+{"id": "co-012", "category": "typo or accent", "query": "Supermicro", "expected": ["SUPER MICRO COMPUTER, INC."]}
+{"id": "co-013", "category": "brand, not company", "query": "Coach", "expected": ["TAPESTRY, INC."]}
+{"id": "co-014", "category": "brand, not company", "query": "Olive Garden", "expected": ["DARDEN RESTAURANTS INC"]}
+{"id": "co-015", "category": "brand, not company", "query": "Campbell Soup", "expected": ["CAMPBELL'S CO"]}
+{"id": "co-016", "category": "several companies", "query": "FedEx", "expected": ["FEDEX CORP", "FEDEX FREIGHT HOLDING COMPANY, INC."]}
+{"id": "co-017", "category": "several companies", "query": "Worthington", "expected": ["WORTHINGTON ENTERPRISES, INC.", "WORTHINGTON STEEL, INC."]}
+{"id": "co-018", "category": "not in the database", "query": "Apple", "expected": []}
+{"id": "co-019", "category": "not in the database", "query": "Walmart", "expected": []}
+{"id": "co-020", "category": "not in the database", "query": "CBDDGS", "expected": []}
