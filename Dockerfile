@@ -32,5 +32,5 @@ ENV AGENT_CODE_VERSION=$CODE_VERSION
 
 USER agent
 EXPOSE 8000
-# One worker: conversations live in this process's memory (api.py)
-CMD ["uvicorn", "agent.api:app", "--host", "0.0.0.0", "--port", "8000"]
+# Checks the settings, then starts uvicorn
+CMD ["python", "-m", "agent.serve"]
