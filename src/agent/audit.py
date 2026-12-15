@@ -12,6 +12,7 @@ logs/ is in .gitignore: the records hold users' questions.
 """
 import hashlib
 import json
+import os
 import sqlite3
 import subprocess
 from datetime import UTC, datetime
@@ -47,7 +48,10 @@ BEGIN SELECT RAISE(ABORT, 'audit records are append-only'); END;
 
 @cache
 def code_version() -> str:
-    """The commit this process runs, read once. Not a code version on its own if files were edited after it."""
+    """The commit this process runs, read once. Not a code version on its own if files were edited after it.
+    Week 14: a container has no git and no .git, so the image carries the version it was built from (Dockerfile)."""
+    if built_from := os.environ.get("AGENT_CODE_VERSION"):
+        return built_from
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=False).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, check=False).stdout.strip()
     return (commit or "unknown") + ("+dirty" if dirty else "")

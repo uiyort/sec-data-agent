@@ -1,0 +1,8 @@
+# What `docker build` may see. Default deny: everything is left out, then only what the Dockerfile copies is let in,
+# so a new file (.env, a key, a database) never gets into an image by accident.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+**/__pycache__

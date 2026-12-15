@@ -161,3 +161,13 @@ def test_without_run_sql_our_code_answers_and_no_model_is_called(data_db, audit_
         result = sql_agent.run_sql_agent("What was Intuit's net income in fiscal year 2026?", rag=rag)
         assert result["text"].startswith(sql_tool.NO_SQL_TOOL_NOTE)
     assert [row["answer"] for row in rows_of(audit_db)] == [result["text"]] * 2  # recorded like any other turn
+
+
+def test_code_version_comes_from_the_image_when_set(monkeypatch):
+    """Week 14: in a container there is no git to ask."""
+    monkeypatch.setenv("AGENT_CODE_VERSION", "abc1234")
+    audit.code_version.cache_clear()
+    try:
+        assert audit.code_version() == "abc1234"
+    finally:
+        audit.code_version.cache_clear()
