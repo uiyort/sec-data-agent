@@ -1,6 +1,8 @@
 """Week 13, 4.2: the same SQL cases, asked through the HTTP API instead of calling run_sql_agent directly.
 
 Run: uv run python -X utf8 evals/run_api_eval.py
+     EVAL_API_KEY=... uv run python -X utf8 evals/run_api_eval.py --url http://localhost:8000    (week 14)
+     --url: ask a server that is already running, e.g. the container, instead of starting one here.
 Output goes to logs/run_api_eval.log; every transcript is saved to logs/evals/<timestamp>.json.
 
 What is compared (fixed before the run, docs/units/week13/exercises.md 4.1):
@@ -11,6 +13,7 @@ What is compared (fixed before the run, docs/units/week13/exercises.md 4.1):
 - 200 answered: graded by grade(). 503: UNTESTED (the model's quota, nothing learned). 504, 500, anything else: FAIL.
 - Pass: at least 23/24, and no FAIL caused by the API layer (read every FAIL in the transcript).
 """
+import argparse
 import os
 import secrets
 import socket
@@ -104,13 +107,20 @@ def main(base_url: str, key: str) -> None:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--url", help="a running server; its key comes from EVAL_API_KEY")
+    url = parser.parse_args().url
+    header = f"{MODEL} · {CASES_FILE.name} via HTTP · {TRIALS} trials · {len(CASE_IDS)} cases"
+    if url:
+        with tee_to_log("run_api_eval", f"{header} · {url}"):
+            main(url, os.environ["EVAL_API_KEY"])
+        sys.exit()
     key = secrets.token_urlsafe(24)
     user = f"eval-{datetime.now():%Y%m%d-%H%M%S}"
     port = free_port()
-    header = f"{MODEL} · {CASES_FILE.name} via HTTP · {TRIALS} trials · {len(CASE_IDS)} cases · user {user}"
     server = start_server(key, user, port)
     try:
-        with tee_to_log("run_api_eval", header):
+        with tee_to_log("run_api_eval", f"{header} · user {user}"):
             main(f"http://127.0.0.1:{port}", key)
     finally:
         server.terminate()
