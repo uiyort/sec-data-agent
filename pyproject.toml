@@ -12,6 +12,7 @@ dependencies = [
     "langgraph>=1.2.25",
     "matplotlib>=3.11.2",
     "mcp>=2.3,<3",
+    "opentelemetry-sdk>=1.46.1",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
 ]
@@ -25,6 +26,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "opentelemetry-exporter-otlp-proto-http>=1.46.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]

@@ -15,10 +15,13 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
+from langgraph.prebuilt.tool_node import TOOL_CALL_ERROR_TEMPLATE
 from langgraph.types import Command, interrupt
 
+from agent import tracing
 from agent.llm import MODEL, make_chat_model
 from agent.memory import preference_prompt
+from agent.sql_tool import ToolDown
 from agent.tools import TOOL_DECLS, TOOLS
 
 load_dotenv()
@@ -79,7 +82,18 @@ def guard(request, execute):
        has; ToolNode knows every tool of the graph and would run any of them.
     2. Week 9, 4.3: the tool needs a yes from the user and this call did not get one. It only looks at state["approved"],
        so if the confirm node is ever skipped by mistake, the tool does not run.
+
+    Week 15: every call gets a span here, the ones that were not run too.
     """
+    name = request.tool_call["name"]
+    with tracing.step(f"execute_tool {name}", gen_ai__operation__name="execute_tool", gen_ai__tool__name=name) as span:
+        message = checked(request, execute)
+        if isinstance(message, ToolMessage) and (error := tracing.tool_error_type(message.text, message.status)):
+            tracing.fail(span, error)
+        return message
+
+
+def checked(request, execute):
     name, names = request.tool_call["name"], request.state["tool_names"]
     if not is_offered(name, names):
         error = (f"The tool {name} is not available in this turn, so it was NOT run and nothing was changed. "
@@ -91,6 +105,14 @@ def guard(request, execute):
         return execute(request)
     content = json.dumps({"error": error, "blocked": True})
     return ToolMessage(content, name=name, tool_call_id=request.tool_call["id"], status="error")
+
+
+def tool_error(error: Exception) -> str:
+    """What the model is told when a tool raised; the same words as ToolNode's own (handle_tool_errors=True).
+    Week 15: except for ToolDown. The model cannot repair that, so it goes on up and the turn fails."""
+    if isinstance(error, ToolDown):
+        raise error
+    return TOOL_CALL_ERROR_TEMPLATE.format(error=repr(error))
 
 
 def is_offered(name: str, names: list[str] | None) -> bool:
@@ -146,12 +168,16 @@ def build_graph(tools: list, system_prompt: str | None = None, store=None):
         user_id = config["configurable"].get("user_id")
         system = (system_prompt or "") + (preference_prompt(store, user_id) if store and user_id else "")
         prefix = [SystemMessage(system)] if system else []
-        reply = llm.bind_tools(offered).invoke(prefix + drop_old_tool_steps(state["messages"]))
+        with tracing.step(f"chat {MODEL}", gen_ai__operation__name="chat", gen_ai__request__model=MODEL) as span:
+            reply = llm.bind_tools(offered).invoke(prefix + drop_old_tool_steps(state["messages"]))
+            usage = reply.usage_metadata or {}
+            span.set_attributes({f"gen_ai.usage.{key}": usage[key] for key in ("input_tokens", "output_tokens")
+                                 if key in usage})
         return {"messages": [reply]}
 
     builder = StateGraph(AgentState)
     builder.add_node("model", call_model)
-    builder.add_node("tools", ToolNode(tools, handle_tool_errors=True, wrap_tool_call=guard))
+    builder.add_node("tools", ToolNode(tools, handle_tool_errors=tool_error, wrap_tool_call=guard))
     builder.add_node("confirm", confirm)
     builder.add_edge(START, "model")
     builder.add_conditional_edges("model", route, ["confirm", "tools", END])

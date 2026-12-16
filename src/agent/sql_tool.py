@@ -1,6 +1,18 @@
 import sqlite3
 from pathlib import Path
 
+# The errors a better SQL can avoid: the model is told, and may try again. Any other one (no file, a damaged file, a
+# full disk) is on our side.
+SQL_IS_WRONG = {sqlite3.SQLITE_ERROR, sqlite3.SQLITE_READONLY, sqlite3.SQLITE_AUTH}
+
+
+class ToolDown(Exception):
+    """Week 15, 2.3: a tool could not do its work at all, whatever the model asks. The turn must fail.
+
+    Told to the model as a result, it became "Apple is not in the database" (turns 526 and 530, 12-16): an answer
+    that no row was ever read for, returned with a 200.
+    """
+
 
 def connect_readonly(path: Path) -> sqlite3.Connection:
     """Open an existing DB read-only. mode=ro is a URI parameter, so uri=True is required.
@@ -28,7 +40,10 @@ def query(db_path: Path, sql: str, max_rows: int = MAX_ROWS) -> dict:
     error = check_select(sql)
     if error is not None:  # rejected before the DB is even opened
         return {"error": error}
-    con = connect_readonly(db_path)
+    try:
+        con = connect_readonly(db_path)
+    except sqlite3.Error as e:
+        raise ToolDown(f"cannot open the database: {e}") from e
     try:
         cur = con.execute(sql)
         column_names = [desc[0] for desc in cur.description]
@@ -38,6 +53,9 @@ def query(db_path: Path, sql: str, max_rows: int = MAX_ROWS) -> dict:
             rows = rows[:max_rows]
         return {"columns": column_names, "rows": rows, "truncated": truncated}
     except sqlite3.Error as e:
+        # No code: Python itself refused the SQL (e.g. two statements). The low byte is the kind of error.
+        if getattr(e, "sqlite_errorcode", sqlite3.SQLITE_ERROR) & 0xFF not in SQL_IS_WRONG:
+            raise ToolDown(f"cannot read the database: {e}") from e
         return {"error": str(e)}
     finally:
         con.close()

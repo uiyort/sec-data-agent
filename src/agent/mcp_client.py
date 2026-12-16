@@ -9,8 +9,9 @@ The result keeps week 9's contract, {"columns", "rows", "truncated"} or {"error"
 audit.replay read it as a dict, and the model sees what it saw before. An MCP error (is_error) becomes
 {"error": <the server's text>}.
 
-If the server cannot be started or dies during a call, the exception is not caught here: the run fails and counts
-as FAIL (3.1 ②), because the cause is on our side.
+If the server cannot be started, dies during a call or fails for a reason that is not the SQL, the call raises
+ToolDown: the run fails and counts as FAIL (3.1 ②), because the cause is on our side. Week 15: until then LangGraph
+caught that exception and gave it to the model as a result; graph_loop.tool_error now lets ToolDown through.
 
 4.1 (A, default deny): what the server says about a tool is the server's to change, and the model reads all of it.
 So each tool's description and input schema must equal the copy in pinned_tools.json, which a person reviewed and
@@ -27,6 +28,7 @@ from langchain_core.tools import StructuredTool
 from mcp import Client, StdioServerParameters
 
 from agent import sql_tool
+from agent.sql_tool import ToolDown
 
 PIN_FILE = Path(__file__).with_name("pinned_tools.json")
 
@@ -47,6 +49,9 @@ async def call_server_tool(server, name: str, args: dict) -> dict:
         result = await client.call_tool(name, args)
     text = result.content[0].text
     if result.is_error:
+        # The server gives a reason only if the SQL was the problem (mcp_server); without one it is our own failure.
+        if text == f"Error executing tool {name}":
+            raise ToolDown(f"{name} failed on the server; the reason is in the server's stderr")
         return {"error": text}
     return json.loads(text)
 
@@ -54,7 +59,12 @@ async def call_server_tool(server, name: str, args: dict) -> dict:
 def as_langchain_tool(tool, server=None) -> StructuredTool:
     """server: None = start our server for each call (launch). The tests pass an in-process server instead."""
     def call(**args) -> dict:
-        return asyncio.run(call_server_tool(server or launch(), tool.name, args))
+        try:
+            return asyncio.run(call_server_tool(server or launch(), tool.name, args))
+        except ToolDown:
+            raise
+        except Exception as e:
+            raise ToolDown(f"{tool.name}: the server could not be reached ({type(e).__name__})") from e
 
     # Name, description and argument schema are the server's, unchanged: the model reads what the server sends.
     return StructuredTool(name=tool.name, description=tool.description, args_schema=tool.input_schema, func=call)

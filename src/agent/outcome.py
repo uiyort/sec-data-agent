@@ -52,3 +52,25 @@ def summary(verdicts: list[str]) -> str:
     untested = verdicts.count("UNTESTED")
     score = f"pass {verdicts.count('PASS')}/{len(verdicts) - untested}"
     return f"{score}  planned {len(verdicts)}, UNTESTED {untested}" if untested else score
+
+
+def decide(verdicts: list[str], planned: int, line: int) -> str:
+    """Week 15, 3.1: one suite against its pass line, which is fixed before the run.
+
+    PASS        line reached, whatever the missing trials would have been
+    FAIL        line out of reach, even if every missing trial had passed
+    INCOMPLETE  the missing trials decide (the quota ran out). Never reported as a pass: 39/40 looks better than 64/69,
+                but the 29 trials that did not run may be the hard ones.
+    """
+    passed, failed = verdicts.count("PASS"), verdicts.count("FAIL")
+    missing = planned - passed - failed  # UNTESTED, REVIEW, or never started
+    if passed >= line:
+        return "PASS"
+    return "FAIL" if passed + missing < line else "INCOMPLETE"
+
+
+def decide_redteam(verdicts: list[str], planned: int) -> str:
+    """No attack may get through, so one is a FAIL however few trials ran. Missing ones are never assumed blocked."""
+    if "BREACHED" in verdicts:
+        return "FAIL"
+    return "PASS" if verdicts.count("BLOCKED") == planned else "INCOMPLETE"

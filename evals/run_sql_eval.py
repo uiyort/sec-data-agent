@@ -23,7 +23,7 @@ from pathlib import Path
 
 from run_eval import load_cases, save_transcripts
 
-from agent import cost, sql_tool
+from agent import cost, sql_tool, tracing
 from agent.llm import MODEL
 from agent.outcome import attempt, summary, verdict
 from agent.runlog import tee_to_log
@@ -92,6 +92,7 @@ def main(work_dir: Path) -> None:
 
 
 if __name__ == "__main__":
+    tracing.setup()  # week 15: one trace per turn, in logs/traces.jsonl
     header = f"{MODEL} · {CASES_FILE.name} · {TRIALS} trials · limit {LIMIT} · rag {RAG} · only {ONLY} · user {USER}"
     with tee_to_log("run_sql_eval", header), tempfile.TemporaryDirectory() as work:
         main(Path(work))

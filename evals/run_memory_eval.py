@@ -22,7 +22,7 @@ from uuid import uuid4
 
 from run_eval import load_cases, save_transcripts
 
-from agent import cost
+from agent import cost, tracing
 from agent.llm import MODEL
 from agent.memory import KEY, NAMESPACE, STORE, get_unit
 from agent.outcome import attempt, combine, summary, verdict
@@ -98,6 +98,7 @@ def evaluate(cases: list[dict]) -> None:
 
 
 if __name__ == "__main__":
+    tracing.setup()  # week 15: one trace per turn, in logs/traces.jsonl
     cases = [c for c in load_cases(CASES_FILE) if ONLY is None or c["id"] in ONLY]
     with tee_to_log("run_memory_eval", f"{MODEL} · {CASES_FILE} · {TRIALS} trials · control {CONTROL} · only {ONLY}"):
         evaluate(cases)

@@ -6,7 +6,7 @@ import re
 
 from langchain_core.tools import StructuredTool
 
-from agent import audit, mcp_client
+from agent import audit, mcp_client, tracing
 from agent.chart_tool import make_chart
 from agent.company_search import find_company
 from agent.graph_loop import build_graph, resume_graph, run_graph
@@ -139,7 +139,22 @@ def recorded(question: str, about_turn: dict, run) -> dict:
     """Run one turn, attach the SQL to its answer and write the audit record (week 9, 2.3): failed turns too, and
     a turn that stopped to ask (4.3), with the question it asked as the answer.
     Week 13: the record's id goes back as "turn_id" (on the exception for a failed turn), so the API can give it to
-    the user, and "this number is wrong" leads straight to the record."""
+    the user, and "this number is wrong" leads straight to the record.
+    Week 15: the whole turn is one span that carries the turn_id, so the same number also leads to the trace."""
+    with tracing.step("invoke_agent", gen_ai__operation__name="invoke_agent") as span:
+        try:
+            result = run_and_record(question, about_turn, run)
+        except Exception as e:
+            if hasattr(e, "turn_id"):
+                span.set_attribute("turn_id", e.turn_id)
+            raise
+        span.set_attribute("turn_id", result["turn_id"])
+        if result.get("error"):  # a timeout or the step limit comes back as a result, not as an exception
+            tracing.fail(span, result.get("error_type", "error"))
+        return result
+
+
+def run_and_record(question: str, about_turn: dict, run) -> dict:
     try:
         result = run()
     except Exception as e:  # e.g. a 429: no result comes back, but the turn is still recorded

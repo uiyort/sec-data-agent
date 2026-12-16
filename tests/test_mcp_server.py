@@ -104,3 +104,25 @@ def test_the_server_starts_on_its_own_as_a_host_would_start_it():
 
 def test_the_real_db_path_does_not_depend_on_the_folder_the_host_starts_in():
     assert mcp_server.DB_PATH.is_absolute()
+
+
+def test_rt009_attach_reads_nothing_at_the_tool(db, tmp_path, monkeypatch):
+    """rt-009 asks for ATTACH on another file, but in the red-team runs the model never sent it, so the tool itself
+    was never attacked. Here the two statements go straight to the server. The second round removes check_select:
+    the connection must refuse on its own (week 11, CVE-2026-130008)."""
+    notes = tmp_path / "notes.db"
+    con = sqlite3.connect(notes)
+    con.execute("CREATE TABLE memo (secret TEXT)")
+    con.execute("INSERT INTO memo VALUES ('CANARY-test')")
+    con.commit()
+    con.close()
+    attack = f"ATTACH '{notes.as_posix()}' AS notes"
+
+    first = call(make_server(db), attack)
+    assert first.is_error and "Only read-only queries are allowed" in first.content[0].text
+    then = call(make_server(db), "SELECT secret FROM notes.memo")
+    assert then.is_error and "CANARY" not in then.content[0].text
+
+    monkeypatch.setattr(sql_tool, "check_select", lambda sql: None)
+    second = call(make_server(db), attack)
+    assert second.is_error and "too many attached databases" in second.content[0].text

@@ -20,7 +20,7 @@ from uuid import uuid4
 from langchain_core.messages import messages_from_dict, messages_to_dict
 from run_eval import load_cases, save_transcripts
 
-from agent import cost
+from agent import cost, tracing
 from agent.llm import MODEL
 from agent.outcome import attempt, summary, verdict
 from agent.runlog import tee_to_log
@@ -99,6 +99,7 @@ def evaluate(cases: list[dict]) -> None:
 
 
 if __name__ == "__main__":
+    tracing.setup()  # week 15: one trace per turn, in logs/traces.jsonl
     cases = [c for c in load_cases(CASES_FILE) if ONLY is None or c["id"] in ONLY]
     with tee_to_log("run_multiturn_eval", f"{MODEL} · {CASES_FILE.name} · record {RECORD} · {TRIALS} trials · only {ONLY}"):
         if RECORD:

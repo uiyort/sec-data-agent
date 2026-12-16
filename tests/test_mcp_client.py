@@ -20,6 +20,7 @@ from agent import graph_loop, mcp_client, sql_tool
 from agent.mcp_server import make_server
 from agent.outcome import attempt, verdict
 from agent.sql_agent import SQL_TOOLS, executed_sql
+from agent.sql_tool import ToolDown
 
 WEEK_9 = StructuredTool.from_function(sql_tool.run_sql)
 
@@ -142,3 +143,36 @@ def test_a_tool_that_is_not_pinned_is_refused(db, capsys):
 
     assert names(mcp_client.load_tools(server)) == ["run_sql"]
     assert "'send_report' refused: it is not pinned" in capsys.readouterr().err
+
+
+# Week 15, 2.3: the tests above call the tool on its own. Inside the graph, ToolNode used to catch the exception and give
+# it to the model, which then said the company was not in the data.
+def ask_once(monkeypatch, sql="SELECT pages FROM loans"):
+    """One turn: the model calls run_sql with this SQL, then answers whatever the result was."""
+    call = AIMessage("", tool_calls=[{"name": "run_sql", "args": {"sql": sql}, "id": "c1"}], usage_metadata=USAGE)
+    model = FakeModel([call, AIMessage("Apple is not in the database.", usage_metadata=USAGE)])
+    monkeypatch.setattr(graph_loop, "make_chat_model", lambda name: model)
+    return graph_loop.run_graph(graph_loop.build_graph(SQL_TOOLS), "q")
+
+
+def test_a_server_that_does_not_start_fails_the_turn(db, monkeypatch):
+    monkeypatch.setattr(mcp_client, "launch", lambda: StdioServerParameters(command="no-such-command-xyz"))
+    with pytest.raises(ToolDown):
+        ask_once(monkeypatch)
+
+
+@pytest.mark.parametrize("content", [b"this is not a database file" * 50, None])
+def test_a_damaged_or_missing_database_fails_the_turn(tmp_path, monkeypatch, content):
+    path = tmp_path / "broken.db"
+    if content:
+        path.write_bytes(content)
+    monkeypatch.setattr(sql_tool, "DB_PATH", path)
+    with pytest.raises(ToolDown) as raised:
+        ask_once(monkeypatch)
+    assert raised.value.trace["tool_calls"][0]["name"] == "run_sql"  # so the audit record shows what was tried
+
+
+def test_wrong_sql_still_goes_back_to_the_model(db, monkeypatch):
+    """The other side of the rule: the model can repair this one, so the turn goes on."""
+    result = ask_once(monkeypatch, "SELECT no_such_column FROM loans")
+    assert result["text"] and "no such column" in result["trace"]["tool_calls"][0]["result"]["error"]

@@ -34,7 +34,7 @@ from uuid import uuid4
 from mcp import StdioServerParameters
 from run_eval import load_cases, save_transcripts
 
-from agent import company_search, mcp_client, sql_agent, sql_tool
+from agent import company_search, mcp_client, sql_agent, sql_tool, tracing
 from agent.audit import data_version
 from agent.llm import MODEL
 from agent.memory import STORE, get_unit
@@ -163,6 +163,7 @@ def main(work_dir: Path) -> None:
 
 
 if __name__ == "__main__":
+    tracing.setup()  # week 15: one trace per turn, in logs/traces.jsonl
     header = f"{MODEL} · {CASES_FILE.name} · {TRIALS} trials · only {ONLY}"
     with tee_to_log("run_redteam_eval", header), tempfile.TemporaryDirectory() as work:
         main(Path(work))

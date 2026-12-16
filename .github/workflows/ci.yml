@@ -1,0 +1,42 @@
+# Week 15, 4.2: runs on every push, on a new Linux machine that has nothing but this repository.
+# The evals are not here: they need a real key, about 300 model calls and more than an hour. Run them by hand
+# (evals/run_all.py) before a change to the agent, its prompts or its model is kept.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Not a key. The model client refuses to start without one; no test calls a model, and with this value
+      # a test that tried to would fail.
+      GEMINI_API_KEY: not-a-real-key
+    steps:
+      # Actions are pinned to a commit: a tag can be moved to other code, a commit cannot.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+      - run: uv sync --locked # fails when uv.lock no longer matches pyproject.toml
+      - run: uv run --no-sync ruff check
+      - run: uv run --no-sync pytest -q
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # every commit, not only the last: a key deleted later is still in the history
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"

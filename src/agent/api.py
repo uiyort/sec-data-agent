@@ -20,7 +20,7 @@ import logging
 import os
 import threading
 from collections.abc import Callable
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from typing import Literal
 from uuid import uuid4
 
@@ -28,6 +28,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
+from agent import tracing
 from agent.outcome import is_infra_error
 from agent.sql_agent import answer_sql_agent, ran_calls, run_sql_agent
 
@@ -41,7 +42,14 @@ AGENT_SLOTS = threading.BoundedSemaphore(1)  # per process: each worker process 
 MAX_WAIT_SECONDS = 30
 RETRY_AFTER_SECONDS = 30
 
-app = FastAPI(title="SEC 10-K data agent")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    tracing.setup()  # at start-up, not at import: importing this module (the tests do) must not write to logs/
+    yield
+
+
+app = FastAPI(title="SEC 10-K data agent", lifespan=lifespan)
 
 
 # ---------- request and answer shapes (2.1) ----------
@@ -120,7 +128,11 @@ def check_owner(thread_id: str, user: str) -> None:
 def agent_slot():
     """Wait up to MAX_WAIT_SECONDS for the agent, then give up with 503. Depends(max_concurrency=...) would make
     the request wait with no time limit, so it is not used here."""
-    if not AGENT_SLOTS.acquire(timeout=MAX_WAIT_SECONDS):
+    with tracing.step("wait_for_slot") as span:
+        free = AGENT_SLOTS.acquire(timeout=MAX_WAIT_SECONDS)
+        if not free:
+            tracing.fail(span, "busy")
+    if not free:
         raise HTTPException(503, detail=error("busy", "The agent is busy. Try again shortly."),
                             headers={"Retry-After": str(RETRY_AFTER_SECONDS)})
     try:
@@ -180,6 +192,32 @@ def to_response(result: dict, thread_id: str) -> AskResponse:
                        queries=queries(trace), calls=calls)
 
 
+@contextmanager
+def request_span(name: str):
+    """Week 15: the root span of one request. turn_id goes here as well (2.1 ③), and so does the reason of a failure:
+    by now every failure is an HTTPException whose error_type says what it was."""
+    failure = None
+    with tracing.step(name) as span:
+        try:
+            yield span
+        except HTTPException as e:
+            failure = e  # raised again below: leaving step() with it would put "HTTPException" in place of the reason
+            span.set_attribute("http.response.status_code", e.status_code)
+            if e.detail["turn_id"] is not None:
+                span.set_attribute("turn_id", e.detail["turn_id"])
+            tracing.fail(span, e.detail["error_type"])
+    if failure:
+        raise failure
+
+
+def traced_response(span, result: dict, thread_id: str) -> AskResponse:
+    response = to_response(result, thread_id)
+    span.set_attribute("http.response.status_code", 200)
+    if response.turn_id is not None:
+        span.set_attribute("turn_id", response.turn_id)
+    return response
+
+
 # ---------- endpoints ----------
 @app.get("/health")
 async def health() -> dict:
@@ -194,9 +232,10 @@ def ask(req: AskRequest, user: str = Depends(current_user)) -> AskResponse:
     else:
         check_owner(req.thread_id, user)
         thread_id = req.thread_id
-    with agent_slot():
-        result = run_turn(lambda: run_sql_agent(req.question, thread_id=thread_id, user_id=user))
-    return to_response(result, thread_id)
+    with request_span("POST /ask") as span:
+        with agent_slot():
+            result = run_turn(lambda: run_sql_agent(req.question, thread_id=thread_id, user_id=user))
+        return traced_response(span, result, thread_id)
 
 
 @app.post("/confirm")
@@ -206,6 +245,7 @@ def confirm(req: ConfirmRequest, user: str = Depends(current_user)) -> AskRespon
         waiting = req.thread_id in PENDING
     if not waiting:
         raise HTTPException(409, detail=error("nothing_to_confirm", "This conversation is not waiting for a reply."))
-    with agent_slot():
-        result = run_turn(lambda: answer_sql_agent(req.approved, req.thread_id, user))
-    return to_response(result, req.thread_id)
+    with request_span("POST /confirm") as span:
+        with agent_slot():
+            result = run_turn(lambda: answer_sql_agent(req.approved, req.thread_id, user))
+        return traced_response(span, result, req.thread_id)

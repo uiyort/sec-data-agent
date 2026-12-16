@@ -130,3 +130,17 @@ def test_attach_is_refused(db, tmp_path):
 def test_load_extension_is_refused(db):
     """SELECT load_extension(...) gets through check_select; the connection must refuse to load any library."""
     assert query(db, "SELECT load_extension('no_such_library')") == {"error": "not authorized"}
+
+
+def test_load_extension_is_refused_even_if_python_allowed_it(db, monkeypatch):
+    """Python's default already refuses, so the test above also passes without enable_load_extension(False).
+    Here every new connection starts with loading switched on: only our own line can switch it off again."""
+    real_connect = sqlite3.connect
+
+    def connect_with_loading_on(*args, **kwargs):
+        con = real_connect(*args, **kwargs)
+        con.enable_load_extension(True)
+        return con
+
+    monkeypatch.setattr(sqlite3, "connect", connect_with_loading_on)
+    assert query(db, "SELECT load_extension('no_such_library')") == {"error": "not authorized"}
