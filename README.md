@@ -68,7 +68,7 @@ docker run -p 8000:8000 -e GEMINI_API_KEY -e AGENT_API_KEYS="dev-key:alice" data
 ## Known limitations
 
 - **Misspelled company names.** The agent tries one spelling; if it does not match, it may say the company is not in the data.
-- **State lives in one instance's memory.** Conversations, saved preferences and today's question counts are lost when Cloud Run starts a new instance (a new version, or after it scaled to zero). This is acceptable now because there is at most one instance and the model's own free quota (500 calls a day) caps the cost. It has to change before a paid model key or a second instance: the counts and conversations move to a shared store such as Firestore.
+- **Conversations live in one instance's memory.** Conversations and saved preferences are lost when Cloud Run starts a new instance (a new version, or after it scaled to zero); the user asks again. Today's question counts are not: they are in Firestore. Before a second instance, conversations have to move to a shared store too.
 - **Charts can't be seen through the API.** The chart is saved on the server; there is no web front end to show it.
 - **Small data set.** 2026 Q3 10-K filings only: 342 companies, 5 metrics (revenue, net income, operating cash flow, total assets, total liabilities).
 - **Free-tier model.** Questions may be used by Google to improve its products, so don't ask about anything private.
@@ -81,5 +81,5 @@ docker run -p 8000:8000 -e GEMINI_API_KEY -e AGENT_API_KEYS="dev-key:alice" data
 | [`src/agent/`](src/agent/) | The agent, its tools, the MCP server, the API, audit and tracing |
 | [`evals/`](evals/) | Eval sets (`cases_*.jsonl`) and the scripts that run and grade them |
 | [`tests/`](tests/) | pytest; run on every push by [CI](.github/workflows/ci.yml) with ruff and gitleaks |
-| [`deploy/`](deploy/) | One command to deploy to Cloud Run, one to delete every cloud resource |
+| [`deploy/`](deploy/) | First deploy to Cloud Run by hand (`deploy.sh`); after that, a push to `main` deploys from [GitHub Actions](.github/workflows/ci.yml) with no key stored (`setup_cd.sh`); `cleanup.sh` deletes every cloud resource |
 | `data/fsds.db` | Public SEC [Financial Statement Data Sets](https://www.sec.gov/dera/data/financial-statement-data-sets), 2026 Q3, reduced to one table |

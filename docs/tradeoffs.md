@@ -42,15 +42,15 @@ Seven decisions, what each one gave up, and what would make me change it. Decisi
 
 **Would change if:** for people who use it every day, asking every time would get in the way. I would let a user choose "always allow" for this one low-risk action, stored as an explicit approval that can be withdrawn, and keep asking for anything new.
 
-## 5. State lives in one instance's memory
+## 5. Question counts in Firestore, conversations in memory
 
-**Chose:** conversations, saved preferences and today's question counts are kept in process memory. Cloud Run runs at most 1 instance and scales to 0.
+**Chose:** today's question counts are kept in Firestore, one document a day, checked and counted in one transaction. Conversations and saved preferences stay in process memory. Cloud Run runs at most 1 instance and scales to 0.
 
-**Gave up:** a shared store such as Firestore. State would survive a new version or a restart, and the service could run more than one instance.
+**Gave up:** two things, one on each side. Keeping everything in memory meant nothing else to secure or test. Moving conversations too would let them survive a new version and let the service run more than one instance.
 
-**Why:** at this scale the risk is bounded by other limits. I watched it fail: after a new instance started, a user who had asked 25 questions could ask again. What still holds is the 1-instance limit and the model's own free quota of 500 calls a day. A shared store means another service to secure, a schema, and more to test, for a demo with a handful of users.
+**Why:** a limit that resets with the instance is not really a limit. I watched it fail: after a new instance started, a user who had asked 25 questions could ask again. So the counts moved first. Firestore's free tier (on the default database: 50,000 reads and 20,000 writes a day) covers a question's 2 reads and 1 write many times over. The transaction matters with more than one instance: two of them cannot both take the last question. A lost conversation only means asking again, and it is no security problem, so it stayed in memory.
 
-**Would change if:** this is the weakest of the seven, and the question counts are the weak part of it: a limit that resets with the instance is not really a limit. Firestore's free quota (20,000 writes a day) covers this load, so the counts move first, and must move before a paid model key or a second instance. Conversations and preferences can follow.
+**Would change if:** before a second instance, conversations (the agent's checkpointer) and preferences move to a shared store as well. Otherwise a follow-up question can reach an instance that never saw its thread.
 
 ## 6. Traces hold timings, audit records hold content
 
