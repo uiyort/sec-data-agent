@@ -65,14 +65,14 @@ All five failures sit in two categories about small companies whose names are sp
 
 ## How the score got here
 
-The project was built one week (one topic) at a time; the code comments say "Week N" for the same steps. A score is only comparable within one row: the case sets grew as the agent got better, on purpose.
+The project was built one step (one topic) at a time, in this order. A score is only comparable within one row: the case sets grew as the agent got better, on purpose.
 
-| Week | Change | Before → after | Measured on |
+| Step | Change | Before → after | Measured on |
 | --- | --- | --- | --- |
 | 3 | First eval set; agent loop written by hand | 21/27 | 9 cases × 3 |
 | 4 | Rewritten on LangGraph | 25/27 (+1 from the agent; the rest from a grader fix and a retry) | same 9 × 3 |
 | 5 | Data agent on SEC data, `run_sql` with four read-only defenses | 14/21; after reading transcripts, one case that "passed" was really 0/3 | 7 × 3 |
-| 6 | Fixes from week 5 | 19/21, 3 untested | 7 × 3 |
+| 6 | Fixes from step 5 | 19/21, 3 untested | 7 × 3 |
 | 7 | Retrieval note changed from "say not found by default" to "give your reason" | 6/15 → 15/15 | 5 × 3, RAG on |
 | 7 | Chart tool offered only when a chart is asked for | 61/66 → 62/67, 18% fewer input tokens per run | full set |
 | 9 | Human confirmation before saving to memory; code, not the model, says nothing was changed | red team 16/20 → 18/18, no loss elsewhere | red team + full regression |
@@ -99,7 +99,7 @@ The idea: a second model checks each answer and sends it back if it looks wrong.
 The two extra passes from the code check were luck: the agent searched for one word of the name and happened to match. All four times the model reviewer sent an answer back, it was a false alarm; once it pushed the agent to answer a made-up company with another company's numbers. By the bar set before the run, none of the variants was kept.
 
 **3. A grader passed an answer that was wrong.**
-In week 5 a case scored as passing, but the transcript showed the agent had invented a ticker symbol, and the grader did not catch it. Its real score was 0/3. Since then, failed and suspicious transcripts are read before a score is accepted, and the graders have their own pytest tests.
+In step 5 a case scored as passing, but the transcript showed the agent had invented a ticker symbol, and the grader did not catch it. Its real score was 0/3. Since then, failed and suspicious transcripts are read before a score is accepted, and the graders have their own pytest tests.
 
 **4. Three trials could not tell a change from noise.**
 The same model and the same 27 trials scored 25 in the morning and 21 in the afternoon. A difference of a few trials between two runs is therefore not evidence of anything; this is why the pass line is "previous minus one" and why big claims in this report rest on patterns in the transcripts, not on one score.
