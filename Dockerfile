@@ -23,6 +23,9 @@ WORKDIR /app
 RUN useradd --system --uid 999 --create-home agent && mkdir logs && chown agent logs
 
 COPY --from=builder /app/.venv ./.venv
+# Week 16, 1.2: the data goes into the image, because Cloud Run has no disk to mount it from. It is public SEC data
+# (280 KB) and only ever read; new data means a new image. Owned by root like the code, so the process cannot change it.
+COPY data/fsds.db ./data/fsds.db
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 
 # 2.1 ②: the audit record needs the code version, and there is no git in here. No version, no image.

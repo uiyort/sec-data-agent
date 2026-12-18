@@ -7,11 +7,14 @@ Whether the agent answers well over HTTP is checked with the real model in the s
 """
 import threading
 import time
+from collections import Counter
+from datetime import UTC, datetime
 
 import httpx
 import pytest
 import uvicorn
 from fastapi.testclient import TestClient
+from google.genai import errors
 
 from agent import api
 
@@ -25,7 +28,7 @@ ANSWERED = {
         "tool_calls": [{"name": "run_sql", "args": {"sql": "SELECT company, value FROM financials"},
                         "result": {"columns": ["company", "value"], "rows": ROWS}}],
     },
-    "turn_id": 7,
+    "turn_id": "t7",
 }
 
 
@@ -35,6 +38,7 @@ def calls(monkeypatch):
     monkeypatch.setenv("AGENT_API_KEYS", "key-a:alice,key-b:bob")
     monkeypatch.setattr(api, "THREAD_OWNER", {})
     monkeypatch.setattr(api, "PENDING", set())
+    monkeypatch.setattr(api, "ASKED", Counter())
     got = []
     monkeypatch.setattr(api, "run_sql_agent", lambda q, **kw: got.append((q, kw)) or dict(ANSWERED))
     return got
@@ -80,7 +84,7 @@ def test_answer_shape(client, calls):
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "answered"
-    assert body["turn_id"] == 7
+    assert body["turn_id"] == "t7"
     assert body["calls"] == 2
     assert body["thread_id"] == calls[0][1]["thread_id"]  # made by the server, given to the agent and the caller
     q = body["queries"][0]
@@ -117,11 +121,11 @@ def test_someone_elses_thread_looks_like_an_unknown_one(client, calls):
 @pytest.mark.parametrize("error_type, code", [("timeout", 504), ("step_limit", 500)])
 def test_no_answer_maps_to_status(client, monkeypatch, error_type, code):
     agent_returns(monkeypatch, {"text": None, "error_type": error_type, "error": "超过……原文", "trace": {},
-                                "turn_id": 3})
+                                "turn_id": "t3"})
     r = client.post("/ask", json={"question": "q"}, headers=ALICE)
     assert r.status_code == code
     assert r.json()["detail"]["error_type"] == error_type
-    assert r.json()["detail"]["turn_id"] == 3
+    assert r.json()["detail"]["turn_id"] == "t3"
     assert "原文" not in r.text  # the raw text stays in the audit record
 
 
@@ -134,11 +138,11 @@ def test_model_busy_is_503_with_retry_after(client, monkeypatch):
 
 def test_bug_is_500_without_details(client, monkeypatch):
     bug = KeyError("C:/secret/path")
-    bug.turn_id = 9
+    bug.turn_id = "t9"
     agent_returns(monkeypatch, raises=bug)
     r = client.post("/ask", json={"question": "q"}, headers=ALICE)
     assert r.status_code == 500
-    assert r.json()["detail"] == api.error("internal", "Something went wrong on our side.", 9)
+    assert r.json()["detail"] == api.error("internal", "Something went wrong on our side.", "t9")
     assert "secret" not in r.text
 
 
@@ -153,9 +157,65 @@ def test_busy_agent_is_503_after_waiting(client, calls, monkeypatch):
     assert calls == []
 
 
+# ---------- questions a day (week 16, 2.3) ----------
+def ask(client, who):
+    return client.post("/ask", json={"question": "q"}, headers=who)
+
+
+def test_over_the_users_limit_is_429_until_the_reset(client, calls, monkeypatch):
+    monkeypatch.setattr(api, "DAILY_PER_USER", 2)
+    assert [ask(client, ALICE).status_code for _ in range(3)] == [200, 200, 429]
+    assert len(calls) == 2  # the third never reached the agent
+    r = ask(client, ALICE)
+    assert r.json()["detail"]["error_type"] == "daily_limit"
+    assert int(r.headers["Retry-After"]) == pytest.approx(api.seconds_to_reset(), abs=2)
+    assert ask(client, BOB).status_code == 200  # Alice's questions do not count for Bob
+
+
+def test_over_the_total_limit_is_429_for_everyone(client, calls, monkeypatch):
+    monkeypatch.setattr(api, "DAILY_TOTAL", 2)
+    assert [ask(client, who).status_code for who in (ALICE, BOB, ALICE, BOB)] == [200, 200, 429, 429]
+
+
+def test_a_new_day_starts_at_zero(client, calls, monkeypatch):
+    class Clock(datetime):
+        utc = datetime(2026, 12, 18, 7, 59, tzinfo=UTC)  # 23:59 in Los Angeles
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.utc.astimezone(tz)
+    monkeypatch.setattr(api, "datetime", Clock)
+    monkeypatch.setattr(api, "DAILY_PER_USER", 1)
+    assert ask(client, ALICE).status_code == 200
+    refused = ask(client, ALICE)
+    assert refused.status_code == 429 and refused.headers["Retry-After"] == "61"
+    Clock.utc = datetime(2026, 12, 18, 8, 0, tzinfo=UTC)
+    assert ask(client, ALICE).status_code == 200
+
+
+def test_a_busy_answer_does_not_use_up_a_question(client, calls, monkeypatch):
+    monkeypatch.setattr(api, "MAX_WAIT_SECONDS", 0.01)
+    monkeypatch.setattr(api, "DAILY_PER_USER", 1)
+    api.AGENT_SLOTS.acquire()
+    try:
+        assert ask(client, ALICE).status_code == 503
+    finally:
+        api.AGENT_SLOTS.release()
+    assert ask(client, ALICE).status_code == 200
+
+
+def test_the_models_daily_limit_does_not_say_30_seconds(client, monkeypatch):
+    gemini = errors.ClientError(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": (
+        "limit: 500, description: Generate content requests per day limit exceeded on Free Tier.")}})
+    agent_returns(monkeypatch, raises=gemini)
+    r = ask(client, ALICE)
+    assert r.status_code == 503 and r.json()["detail"]["error_type"] == "model_daily_limit"
+    assert int(r.headers["Retry-After"]) == pytest.approx(api.seconds_to_reset(), abs=2)
+
+
 # ---------- confirming ----------
 def test_confirm_flow(client, monkeypatch):
-    agent_returns(monkeypatch, {"text": None, "ask": "Delete 5 rows?", "thread_id": "x", "trace": {}, "turn_id": 1})
+    agent_returns(monkeypatch, {"text": None, "ask": "Delete 5 rows?", "thread_id": "x", "trace": {}, "turn_id": "t1"})
     got = []
     monkeypatch.setattr(api, "answer_sql_agent", lambda approved, tid, user: got.append((approved, tid, user))
                         or dict(ANSWERED))

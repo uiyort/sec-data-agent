@@ -5,4 +5,5 @@
 !uv.lock
 !README.md
 !src
+!data/fsds.db
 **/__pycache__

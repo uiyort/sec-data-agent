@@ -1,11 +1,13 @@
 """Week 15: one trace per turn (OpenTelemetry): which step took how long, how many tokens it used, where it failed.
 
-Read one: uv run python -m agent.tracing 57      (57 = turn_id, the number the user was given)
-          uv run python -m agent.tracing         (the latest)
+Read one: uv run python -m agent.tracing a3f9c2e10b7d      (the turn_id the user was given)
+          uv run python -m agent.tracing                   (the latest)
+On Cloud Run the spans go to Cloud Logging, not to the file (week 16, agent.cloud).
 
 Split with the audit record (exercises 2.1): the trace says how a turn went, the audit record says what was said.
-So the question, the SQL, the rows and the text of an error are NOT in the trace. They are in logs/audit.db under the
-same turn_id. A trace may be sent to a third party (LangSmith), and the audit record never leaves this machine.
+So the question, the SQL, the rows and the text of an error are NOT in the trace. They are in the audit record under
+the same turn_id. A trace may be sent to a third party (LangSmith); the audit record stays in logs/audit.db or, on
+Cloud Run, in our own Google project.
 
 Without setup() every span is a no-op, so tests and scripts that do not ask for traces write nothing.
 Attribute names follow OpenTelemetry's GenAI conventions, which are still marked "Development" and may be renamed.
@@ -26,6 +28,8 @@ from opentelemetry.sdk.trace.export import (
 )
 from opentelemetry.trace import NoOpTracer, Span, StatusCode, Tracer
 
+from agent import cloud
+
 TRACE_FILE = Path("logs/traces.jsonl")
 tracer: Tracer = NoOpTracer()
 
@@ -42,6 +46,15 @@ class JsonLines(SpanExporter):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.lock, self.path.open("a", encoding="utf-8") as f:
             f.writelines(json.dumps(as_dict(s)) + "\n" for s in spans)
+        return SpanExportResult.SUCCESS
+
+
+class CloudLines(SpanExporter):
+    """One finished span per line of Cloud Logging. A failed step is marked ERROR there, so it can be searched."""
+
+    def export(self, spans) -> SpanExportResult:
+        for span in map(as_dict, spans):
+            cloud.log_line("trace", span, severity="INFO" if span["ok"] else "ERROR")
         return SpanExportResult.SUCCESS
 
 
@@ -66,12 +79,16 @@ def setup(path: Path = TRACE_FILE) -> None:
     """
     global tracer
     if isinstance(tracer, NoOpTracer):
-        tracer = file_tracer(path)
+        tracer = new_tracer(CloudLines()) if cloud.on_cloud() else file_tracer(path)
 
 
 def file_tracer(path: Path) -> Tracer:
+    return new_tracer(JsonLines(path))
+
+
+def new_tracer(exporter: SpanExporter) -> Tracer:
     provider = TracerProvider()
-    provider.add_span_processor(SimpleSpanProcessor(JsonLines(path)))  # a failing write is logged, never raised
+    provider.add_span_processor(SimpleSpanProcessor(exporter))  # a failing write is logged, never raised
     return provider.get_tracer("agent")
 
 
@@ -115,11 +132,12 @@ def tool_error_type(content: str, status: str) -> str | None:
 
 
 # ---------- reading ----------
-def load(turn_id: int | None = None, path: Path = TRACE_FILE) -> list[dict]:
+def load(turn_id: str | None = None, path: Path = TRACE_FILE) -> list[dict]:
     """The spans of the newest trace with this turn_id; None = the newest trace."""
     with path.open(encoding="utf-8") as f:
         spans = [json.loads(line) for line in f]
-    found = [s for s in spans if turn_id is None or s["attributes"].get("turn_id") == turn_id]
+    # str(): before week 16 a turn_id was a number
+    found = [s for s in spans if turn_id is None or str(s["attributes"].get("turn_id")) == str(turn_id)]
     if not found:
         raise KeyError(f"no trace for turn {turn_id} in {path}")
     return [s for s in spans if s["trace_id"] == found[-1]["trace_id"]]
@@ -146,4 +164,4 @@ def show(spans: list[dict]) -> str:
 
 
 if __name__ == "__main__":
-    print(show(load(int(sys.argv[1]) if len(sys.argv) > 1 else None)))
+    print(show(load(sys.argv[1] if len(sys.argv) > 1 else None)))

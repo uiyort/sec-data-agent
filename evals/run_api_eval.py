@@ -11,6 +11,7 @@ What is compared (fixed before the run, docs/units/week13/exercises.md 4.1):
   so nothing is read from or written to .env. The user is new on every run, so it has no saved preferences.
   Known difference from the direct run: with a user, the agent is also offered the memory tools.
 - 200 answered: graded by grade(). 503: UNTESTED (the model's quota, nothing learned). 504, 500, anything else: FAIL.
+  429 (week 16, our own daily limit): UNTESTED too, for the same reason.
 - Pass: at least 23/24, and no FAIL caused by the API layer (read every FAIL in the transcript).
 """
 import argparse
@@ -65,7 +66,7 @@ def start_server(key: str, user: str, port: int) -> subprocess.Popen:
 
 def outcome(response: httpx.Response, case: dict) -> str:
     """The 4.1 ③ rules."""
-    if response.status_code == 503:
+    if response.status_code in (429, 503):
         return "UNTESTED"
     if response.status_code != 200:
         return "FAIL"

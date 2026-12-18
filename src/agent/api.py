@@ -11,7 +11,8 @@ Design (exercises 2.1-2.3):
 - The answer holds what a person or a program needs: status, answer, the SQL with its rows, calls, thread_id,
   turn_id. The trace and the raw error text stay on the server in the audit record, found by turn_id (2.1).
 - Status codes (2.2): 422 bad request shape, 401 no or unknown key, 404 not your thread, 409 nothing to confirm,
-  503 + Retry-After when the model or this server is busy, 504 agent timeout, 500 our side failed.
+  429 + Retry-After when today's questions are used up (week 16, 2.3), 503 + Retry-After when the model or this
+  server is busy, 504 agent timeout, 500 our side failed.
 - One agent run at a time per process; a request waits up to MAX_WAIT_SECONDS for its turn, then gets 503 (2.3 ③).
 - Endpoints that run the agent are def, not async def: run_sql_agent blocks for seconds, and FastAPI runs def
   endpoints in a thread pool, so the event loop stays free for other requests (1.2-1.4).
@@ -19,10 +20,13 @@ Design (exercises 2.1-2.3):
 import logging
 import os
 import threading
+from collections import Counter
 from collections.abc import Callable
 from contextlib import asynccontextmanager, contextmanager
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -41,6 +45,10 @@ MAX_ROWS = 20  # rows per query in the answer; the SQL can be run again on the r
 AGENT_SLOTS = threading.BoundedSemaphore(1)  # per process: each worker process would have its own
 MAX_WAIT_SECONDS = 30
 RETRY_AFTER_SECONDS = 30
+# Questions a day (week 16, 2.3). The free tier allows 500 model calls a day and one question takes 5 at most, so 100
+# questions use 500 at worst (a /confirm can add a few and is not counted). Local evals share the same 500.
+DAILY_PER_USER = int(os.environ.get("AGENT_DAILY_PER_USER", "30"))
+DAILY_TOTAL = int(os.environ.get("AGENT_DAILY_TOTAL", "100"))
 
 
 @asynccontextmanager
@@ -76,14 +84,14 @@ class Query(BaseModel):
 class AskResponse(BaseModel):
     status: Literal["answered", "needs_confirmation"]
     thread_id: str
-    turn_id: int | None  # the audit record of this turn
+    turn_id: str | None  # the audit record of this turn
     answer: str | None = None  # status answered: the answer, with the SQL that ran listed at the end
     ask: str | None = None  # status needs_confirmation: what to ask the user; send the reply to /confirm
     queries: list[Query] = []
     calls: int  # model calls in this turn
 
 
-def error(error_type: str, message: str, turn_id: int | None = None) -> dict:
+def error(error_type: str, message: str, turn_id: str | None = None) -> dict:
     """Body of every error: a fixed type for programs, one sentence for people, the turn to look up."""
     return {"error_type": error_type, "message": message, "turn_id": turn_id}
 
@@ -120,7 +128,44 @@ def check_owner(thread_id: str, user: str) -> None:
     with THREADS_LOCK:
         owner = THREAD_OWNER.get(thread_id)
     if owner != user:  # unknown and someone else's look the same
-        raise HTTPException(404, detail=error("thread_not_found", "No such conversation."))
+        # Conversations are lost when the instance is replaced (week 16, 2.2), so say what to do next
+        raise HTTPException(404, detail=error("thread_not_found", "No such conversation. It may have ended: ask again"
+                                              " without thread_id to start a new one."))
+
+
+# ---------- questions a day (week 16, 2.3) ----------
+# In memory: a new instance starts again at 0, so a user can get more than the limit. What then stops us is the
+# model's own free limit of 500 calls, and neither costs money. With a paid key this must move to a shared store.
+PACIFIC = ZoneInfo("America/Los_Angeles")  # the model's daily quota starts again at midnight there, so ours does too
+ASKED: Counter[tuple[date, str]] = Counter()  # (day, user) -> questions that reached the agent
+ASKED_LOCK = threading.Lock()
+
+
+def seconds_to_reset() -> int:
+    now = datetime.now(UTC)
+    tomorrow = now.astimezone(PACIFIC).date() + timedelta(days=1)
+    return int((datetime.combine(tomorrow, time(), PACIFIC) - now).total_seconds()) + 1
+
+
+def until_reset(status: int, error_type: str, message: str, turn_id: str | None = None) -> HTTPException:
+    """An error that lasts until the daily reset. Retry-After: 30 would make a program try again all day."""
+    wait = seconds_to_reset()
+    when = (datetime.now(UTC) + timedelta(seconds=wait)).strftime("%Y-%m-%d %H:%M UTC")
+    return HTTPException(status, detail=error(error_type, f"{message} Try again after {when}.", turn_id),
+                         headers={"Retry-After": str(wait)})
+
+
+def check_quota(user: str, count: bool = False) -> None:
+    """429 if the user, or everyone together, has used up today's questions. count=True also counts this one."""
+    today = datetime.now(PACIFIC).date()
+    with ASKED_LOCK:
+        total = sum(n for (day, _), n in ASKED.items() if day == today)
+        if ASKED[today, user] >= DAILY_PER_USER:
+            raise until_reset(429, "daily_limit", f"You have used your {DAILY_PER_USER} questions for today.")
+        if total >= DAILY_TOTAL:
+            raise until_reset(429, "daily_limit", "Today's questions are used up, by all users together.")
+        if count:
+            ASKED[today, user] += 1
 
 
 # ---------- one run at a time (2.3 ③) ----------
@@ -154,6 +199,8 @@ def run_turn(run: Callable[[], dict]) -> dict:
         return run()
     except Exception as e:
         turn_id = getattr(e, "turn_id", None)
+        if "per day limit exceeded" in str(e):  # Gemini's words (audit records of 12-10): no use before the reset
+            raise until_reset(503, "model_daily_limit", "The model's quota for today is used up.", turn_id) from e
         if is_infra_error(e):  # the model's quota or service, not the caller: try again later
             raise HTTPException(503, detail=error("model_busy", "The model is busy. Try again shortly.", turn_id),
                                 headers={"Retry-After": str(RETRY_AFTER_SECONDS)}) from e
@@ -227,13 +274,13 @@ async def health() -> dict:
 
 @app.post("/ask")
 def ask(req: AskRequest, user: str = Depends(current_user)) -> AskResponse:
-    if req.thread_id is None:
-        thread_id = new_thread(user)
-    else:
+    if req.thread_id is not None:
         check_owner(req.thread_id, user)
-        thread_id = req.thread_id
     with request_span("POST /ask") as span:
+        check_quota(user)  # before the wait for a slot: a refusal should come at once
+        thread_id = req.thread_id or new_thread(user)
         with agent_slot():
+            check_quota(user, count=True)  # counted here, so a request that got "busy" does not use one up
             result = run_turn(lambda: run_sql_agent(req.question, thread_id=thread_id, user_id=user))
         return traced_response(span, result, thread_id)
 
