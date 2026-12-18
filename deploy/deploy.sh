@@ -62,6 +62,21 @@ for secret in gemini-api-key agent-api-keys; do
   grant "$secret"
 done
 
+step "2b. Question counts: Firestore (default) database, $SA may read and write it"
+# One count document a day, shared by every instance and kept across restarts (src/agent/api.py, FirestoreQuota).
+# The free tier (default database only) is 50,000 reads and 20,000 writes a day; a question takes 2 reads, 1 write.
+gc services enable firestore.googleapis.com
+gc firestore databases describe --database='(default)' >/dev/null 2>&1 ||
+  gc firestore databases create --database='(default)' --location="$REGION" --type=firestore-native
+# A project's policy is read, changed and written back; another change in between makes it fail (seen 12-18)
+for wait in 5 10 20 0; do
+  gc projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role=roles/datastore.user \
+    --condition=None >/dev/null && break
+  [ "$wait" = 0 ] && exit 1
+  echo "  policy changed under us; trying again in ${wait}s"
+  sleep "$wait"
+done
+
 step "3. Where the records go: audit 365 days in its own bucket, traces 30 days in _Default"
 # A new sink takes a few minutes to start: twice on 12-17/18 the first audit record, 1-2 minutes after the sink was
 # made, still went to _Default (kept 30 days, not lost). Every later one went to audit-records.
@@ -91,7 +106,7 @@ step "5. Deploy $SERVICE"
 gc run deploy "$SERVICE" --image="$IMAGE" --region="$REGION" --port=8000 \
   --service-account="$SA" --max-instances=1 --min-instances=0 --cpu=1 --memory=1Gi \
   --update-secrets="GEMINI_API_KEY=gemini-api-key:$GEMINI_VERSION,AGENT_API_KEYS=agent-api-keys:$KEYS_VERSION" \
-  --no-invoker-iam-check
+  --update-env-vars=AGENT_QUOTA_STORE=firestore --no-invoker-iam-check
 URL=$(gc run services describe "$SERVICE" --region="$REGION" --format='value(status.url)')
 
 step "6. Smoke check"

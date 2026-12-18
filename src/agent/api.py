@@ -134,11 +134,54 @@ def check_owner(thread_id: str, user: str) -> None:
 
 
 # ---------- questions a day ----------
-# In memory: a new instance starts again at 0, so a user can get more than the limit. What then stops us is the
-# model's own free limit of 500 calls, and neither costs money. With a paid key this must move to a shared store.
 PACIFIC = ZoneInfo("America/Los_Angeles")  # the model's daily quota starts again at midnight there, so ours does too
-ASKED: Counter[tuple[date, str]] = Counter()  # (day, user) -> questions that reached the agent
-ASKED_LOCK = threading.Lock()
+Check = Callable[[int, int], None]  # (this user's count, everyone's count) -> raises when over a limit
+
+
+class MemoryQuota:
+    """Counts in this process. A new instance starts again at 0: for tests and a server on one machine."""
+
+    def __init__(self) -> None:
+        self.asked: Counter[tuple[date, str]] = Counter()  # (day, user) -> questions that reached the agent
+        self.lock = threading.Lock()
+
+    def use(self, day: date, user: str, check: Check, count: bool) -> None:
+        with self.lock:
+            total = sum(n for (d, _), n in self.asked.items() if d == day)
+            check(self.asked[day, user], total)
+            if count:
+                self.asked[day, user] += 1
+
+
+class FirestoreQuota:
+    """Counts in one Firestore document a day (quota/2026-12-18: total, users.<user>). Every instance reads and
+    writes the same document, and it outlives a restart. Check and count run in one transaction, so two instances
+    cannot both take the last question: Firestore runs the function again if the document changed under it."""
+
+    def __init__(self, collection: str = "quota") -> None:
+        # Imported here, not at the top: tests and local runs do not need it
+        from google.cloud import firestore
+
+        self.firestore = firestore
+        self.db = firestore.Client()
+        self.collection = collection
+
+    def use(self, day: date, user: str, check: Check, count: bool) -> None:
+        ref = self.db.collection(self.collection).document(day.isoformat())
+
+        @self.firestore.transactional
+        def run(transaction) -> None:
+            data = ref.get(transaction=transaction).to_dict() or {}
+            mine, total = data.get("users", {}).get(user, 0), data.get("total", 0)
+            check(mine, total)  # a raise here ends the transaction with nothing written
+            if count:
+                transaction.set(ref, {"users": {user: mine + 1}, "total": total + 1}, merge=True)
+
+        run(self.db.transaction())
+
+
+# AGENT_QUOTA_STORE=firestore on Cloud Run (deploy/deploy.sh). Anything else: in memory.
+QUOTA = FirestoreQuota() if os.environ.get("AGENT_QUOTA_STORE") == "firestore" else MemoryQuota()
 
 
 def seconds_to_reset() -> int:
@@ -157,15 +200,13 @@ def until_reset(status: int, error_type: str, message: str, turn_id: str | None 
 
 def check_quota(user: str, count: bool = False) -> None:
     """429 if the user, or everyone together, has used up today's questions. count=True also counts this one."""
-    today = datetime.now(PACIFIC).date()
-    with ASKED_LOCK:
-        total = sum(n for (day, _), n in ASKED.items() if day == today)
-        if ASKED[today, user] >= DAILY_PER_USER:
+    def check(mine: int, total: int) -> None:
+        if mine >= DAILY_PER_USER:
             raise until_reset(429, "daily_limit", f"You have reached today's limit of {DAILY_PER_USER} per user.")
         if total >= DAILY_TOTAL:
             raise until_reset(429, "daily_limit", "Today's questions are used up, by all users together.")
-        if count:
-            ASKED[today, user] += 1
+
+    QUOTA.use(datetime.now(PACIFIC).date(), user, check, count)
 
 
 # ---------- one run at a time ----------

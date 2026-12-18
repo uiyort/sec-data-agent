@@ -7,7 +7,6 @@ Whether the agent answers well over HTTP is checked with the real model in evals
 """
 import threading
 import time
-from collections import Counter
 from datetime import UTC, datetime
 
 import httpx
@@ -38,7 +37,7 @@ def calls(monkeypatch):
     monkeypatch.setenv("AGENT_API_KEYS", "key-a:alice,key-b:bob")
     monkeypatch.setattr(api, "THREAD_OWNER", {})
     monkeypatch.setattr(api, "PENDING", set())
-    monkeypatch.setattr(api, "ASKED", Counter())
+    monkeypatch.setattr(api, "QUOTA", api.MemoryQuota())
     got = []
     monkeypatch.setattr(api, "run_sql_agent", lambda q, **kw: got.append((q, kw)) or dict(ANSWERED))
     return got
