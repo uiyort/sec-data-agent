@@ -1,5 +1,5 @@
-"""Week 8, 2.3: run_graph's multi-turn wiring (thread_id, trace per turn, tool choice per turn);
-3.3: earlier turns are sent without their tool steps.
+"""run_graph's multi-turn wiring (thread_id, trace per turn, tool choice per turn);
+Earlier turns are sent without their tool steps.
 
 A fake model is needed here: these tests check what OUR code sends to the model, which must be the same on
 every run (a real model would make the replies, and so the steps, differ). The fake records every message
@@ -95,7 +95,7 @@ def kinds(messages: list) -> list[str]:
     return [names.get(type(m)) or ("call" if m.tool_calls else "answer") for m in messages]
 
 
-def test_earlier_turns_are_sent_without_tool_steps(monkeypatch):  # 3.3, design B
+def test_earlier_turns_are_sent_without_tool_steps(monkeypatch):  # Design B
     graph, model = fake_graph(monkeypatch, [call("echo", "hi", "c1"), AIMessage("said hi", usage_metadata=USAGE)])
     graph_loop.run_graph(graph, "say hi", thread_id="t1")
     graph_loop.run_graph(graph, "thanks", thread_id="t1")

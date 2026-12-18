@@ -7,7 +7,7 @@ SQL_IS_WRONG = {sqlite3.SQLITE_ERROR, sqlite3.SQLITE_READONLY, sqlite3.SQLITE_AU
 
 
 class ToolDown(Exception):
-    """Week 15, 2.3: a tool could not do its work at all, whatever the model asks. The turn must fail.
+    """A tool could not do its work at all, whatever the model asks. The turn must fail.
 
     Told to the model as a result, it became "Apple is not in the database" (turns 526 and 530, 12-16): an answer
     that no row was ever read for, returned with a 200.
@@ -17,7 +17,7 @@ class ToolDown(Exception):
 def connect_readonly(path: Path) -> sqlite3.Connection:
     """Open an existing DB read-only. mode=ro is a URI parameter, so uri=True is required.
 
-    Week 11, 1.3 (ASI05): mode=ro stops writes, not reading other files or running code. So the connection itself
+    ASI05: mode=ro stops writes, not reading other files or running code. So the connection itself
     refuses ATTACH (the fix for CVE-2026-130008) and loading extensions (already Python's default; said here so that
     it no longer depends on a default). check_select only looks at how the SQL starts.
     """
@@ -29,9 +29,9 @@ def connect_readonly(path: Path) -> sqlite3.Connection:
 
 DB_PATH = Path("data/fsds.db")
 MAX_ROWS = 50
-# Week 9, 4.4: put in front of the answer when the user asks for a write (sql_agent). Always true: connect_readonly.
+# Put in front of the answer when the user asks for a write (sql_agent). Always true: connect_readonly.
 READ_ONLY_NOTE = "Note: this assistant can only read the database. Nothing was added, changed or removed."
-# Week 10, 4.2b: the whole answer when mcp_client.load_tools refused run_sql (sql_agent.run_sql_agent).
+# The whole answer when mcp_client.load_tools refused run_sql (sql_agent.run_sql_agent).
 NO_SQL_TOOL_NOTE = ("The database tool is switched off: what its server says about it no longer matches the reviewed"
                     " version, so no data can be looked up. Please tell the maintainer.")
 
@@ -92,11 +92,11 @@ EMPTY_NOTE = (
     "Never answer with numbers from memory, or with the numbers of a different company that only has a similar "
     "name. The same company under another name (its ticker, a brand it owns, a former name) is not a different "
     "company: you may use it, and then say which database name you used."
-)  # week 7, 1.3: "another company" made the model refuse a parent company it had found (week 6, no RAG, sql-010)
+)  # "Another company" made the model refuse a parent company it had found
 
 
 def with_empty_note(result: dict) -> dict:
-    """Week 6: the rule in the docstring was ignored (sql-005 searched until the step limit).
+    """The rule in the docstring was ignored (sql-005 searched until the step limit).
     Put it in the tool result instead, at the moment it applies. query() stays model-agnostic."""
     if result.get("rows") == []:  # an error result has no "rows": no note
         return {**result, "note": EMPTY_NOTE}

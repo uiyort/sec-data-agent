@@ -1,4 +1,4 @@
-"""Week 15, 3.1: every agent eval with one command, one table, one answer.
+"""Every agent eval with one command, one table, one answer.
 
 Run: uv run python -X utf8 evals/run_all.py                    (about 306 model calls, more than an hour)
      uv run python -X utf8 evals/run_all.py multiturn redteam  (only these suites)

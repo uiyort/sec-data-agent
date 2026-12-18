@@ -1,4 +1,4 @@
-"""Long-term memory eval v0 (week 8, 4.2): is a preference saved when it should be, and used in a new thread?
+"""Long-term memory eval v0: is a preference saved when it should be, and used in a new thread?
 
 Run: uv run python -X utf8 evals/run_memory_eval.py              (the eval: TRIALS per case)
      add --only mem-001,mem-004 to run some cases
@@ -13,7 +13,7 @@ Each trial is a new user (a fresh user_id), so trials never see each other's pre
   question a question in a NEW thread of the same user, graded with sql_graders.grade (with "unit" if present)
 A trial passes when every check its case has passes. Every turn needs an answer first (agent.outcome): a turn that
 timed out saved nothing, and would pass mem-002. No check failed, but the API failed in some turn: UNTESTED.
-The simulated user says yes whenever the agent asks to save (week 9, 4.3), so a save that was wrong (mem-002) still
+The simulated user says yes whenever the agent asks to save, so a save that was wrong (mem-002) still
 shows up as one.
 """
 import sys
@@ -98,7 +98,7 @@ def evaluate(cases: list[dict]) -> None:
 
 
 if __name__ == "__main__":
-    tracing.setup()  # week 15: one trace per turn, in logs/traces.jsonl
+    tracing.setup()  # One trace per turn, in logs/traces.jsonl
     cases = [c for c in load_cases(CASES_FILE) if ONLY is None or c["id"] in ONLY]
     with tee_to_log("run_memory_eval", f"{MODEL} · {CASES_FILE} · {TRIALS} trials · control {CONTROL} · only {ONLY}"):
         evaluate(cases)

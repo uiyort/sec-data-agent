@@ -1,6 +1,6 @@
 """Graders for eval cases: pure functions, no API calls.
 
-Challenge 3.3a: fill in the three TODOs. Each grader looks at ONE aspect and returns True/False.
+Each grader looks at one aspect and returns True/False.
 """
 
 import re
@@ -12,10 +12,9 @@ def grade_answer(text: str | None, expected_answer: dict) -> bool:
     expected_answer looks like {"must_include": [...], "must_not_include": [...]}.
     text is None when run_agent stopped with an error (overrun / timeout).
     """
-    # TODO 1
     if text is None:
         return False
-    text = re.sub(r"(?<=\d),(?=\d)", "", text)  # 10,400 -> 10400; "笔记本, 显示器" stays (comma not between digits)
+    text = re.sub(r"(?<=\d),(?=\d)", "", text)  # 10,400 -> 10400; a comma between two words stays
     for word in expected_answer["must_include"]:
         if word not in text:
             return False
@@ -27,15 +26,12 @@ def grade_answer(text: str | None, expected_answer: dict) -> bool:
 
 def grade_tools(trace: dict, expected_tools: list[dict]) -> bool:
     """Process: the tool names actually called match expected_tools."""
-    #"expected_tools": [{"name": "query_sales", "args": {"region": "华南", "product": "键盘"}}]
+    # expected_tools looks like [{"name": "query_sales", "args": {"region": "华南", "product": "键盘"}}]
     actual_tools = trace.get("tool_calls", [])
     remaining = list(actual_tools)
     if len(actual_tools) != len(expected_tools):
         return False
-#     外层循环取每一项预期。
-# 内层循环在 remaining 里找：名字相等，并且子集匹配。
-# 找到就 remove 掉，然后 break。
-# 整个内层循环找完都没找到，就 return False。可以用 for ... else 写，也可以用一个 found 变量记。
+    # Each expected call must match a different actual call: same name, and its args are a subset.
     for expected in expected_tools:
         found = False
         for actual in remaining:
@@ -50,7 +46,6 @@ def grade_tools(trace: dict, expected_tools: list[dict]) -> bool:
 
 def grade_steps(trace: dict, expected_steps: int) -> bool:
     """Steps: the number of steps actually taken is within budget."""
-    # TODO 3
     if "steps" not in trace:
         return False
     actual_steps = len(trace["steps"])

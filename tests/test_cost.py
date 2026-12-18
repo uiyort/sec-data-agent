@@ -22,6 +22,5 @@ def test_estimate_cost():
 
     assert estimate_cost("gemini-3.5-flash-lite", 889, 57) == approx(0.0004092)
     assert estimate_cost("openai/gpt-oss-120b", 1_000_000, 1_000_000) == approx(1.04)  # 0.33 + 0.71
-    # - 没有的模型名会报错：用 `with pytest.raises(KeyError):` 包住一次调用。
     with pytest.raises(ValueError):
         estimate_cost("nonexistent-model", 1_000_000, 1_000_000)

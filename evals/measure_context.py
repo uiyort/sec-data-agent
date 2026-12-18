@@ -1,4 +1,4 @@
-"""Week 7, 3.1: what does the model read at each step? Split every step's input tokens by source.
+"""What does the model read at each step? Split every step's input tokens by source.
 
 Run: uv run python -X utf8 evals/measure_context.py            (no RAG: sql_graph)
      uv run python -X utf8 evals/measure_context.py --rag      (rag_graph)
@@ -45,8 +45,8 @@ def count(text: str) -> int:
     """countTokens for one text, cached: the system prompt and tool declarations are the same at every step."""
     if not text:
         return 0
-    # Week 8, 3.1: a message's .text is a str subclass (TextAccessor); google-genai sends it as an empty request
-    # and answers total_tokens=None. Convert here, once, instead of at every caller (week 7 did str() at one).
+    # A message's .text is a str subclass (TextAccessor); google-genai sends it as an empty request
+    # and answers total_tokens=None. Convert here, once, instead of at every caller.
     text = str(text)
     if text not in _counted:
         total = with_retry(get_client().models.count_tokens, model=MODEL, contents=text).total_tokens
@@ -68,7 +68,7 @@ def run(graph, question: str, tools: list) -> list:
     config = {"recursion_limit": RECURSION_LIMIT, "configurable": {"thread_id": str(uuid4())}}
     final = graph.invoke(
         {"messages": [HumanMessage(question)], "deadline": time.monotonic() + TIMEOUT_SECONDS,
-         "tool_names": [t.name for t in tools]},  # week 8: one graph per agent, the tools are picked per turn
+         "tool_names": [t.name for t in tools]},  # One graph per agent, the tools are picked per turn
         config=config,
     )
     return final["messages"]
@@ -110,7 +110,7 @@ def print_table(rows: list[dict]) -> None:
 
 def main() -> None:
     for question in QUESTIONS:
-        graph, tools, system = pick(question, RAG)  # week 7, 3.3: the tools depend on the question
+        graph, tools, system = pick(question, RAG)  # The tools depend on the question
         print(f"\nQ: {question}")
         print("tool declarations, text estimate:",
               ", ".join(f"{t.name} {count(tool_declarations([t]))}" for t in tools))

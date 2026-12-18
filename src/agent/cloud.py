@@ -1,11 +1,11 @@
-"""Week 16, 2.1: where the audit record and the trace go when the agent runs on Cloud Run.
+"""Where the audit record and the trace go when the agent runs on Cloud Run.
 
 A file written there is gone when the instance stops, so each record becomes one JSON line on stdout instead.
 Cloud Run hands every such line to Cloud Logging, and its fields can be searched (jsonPayload). The program cannot
 change or delete a line it has written.
 
 Cost of this choice: writing to SQLite fails loudly, printing does not. If the platform loses a line, nothing here
-notices. The check is made from outside, after each deploy: ask one question, then look its turn_id up (4.2).
+notices. The check is made from outside, after each deploy: ask one question, then look its turn_id up.
 """
 import json
 import os

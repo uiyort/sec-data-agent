@@ -1,6 +1,4 @@
 """Tools the model can call: Python functions plus their declarations.
-
-Moved from experiments/week02/ (calculate.py, from_csv.py). Logic unchanged.
 """
 import csv
 from pathlib import Path
@@ -47,13 +45,13 @@ calculate_decl = types.FunctionDeclaration(
 )
 
 # ---- query_sales ----
-SALES_FILE = PROJECT_ROOT / "data" / "sales.csv"  # 路径写死，模型看不到
+SALES_FILE = PROJECT_ROOT / "data" / "sales.csv"  # fixed path, the model never sees it
 REGIONS = ["华东", "华南", "华北"]
 PRODUCTS = ["笔记本", "显示器", "键盘"]
 
 
 def query_sales(region: str | None = None, product: str | None = None) -> dict:
-    """读取 CSV 文件并返回按条件筛选后的结果。"""
+    """Read the CSV and return the rows that match the filters."""
     if region is None and product is None:
         return {"error": "至少要传一个条件：region 或 product"}
     if region is not None and region not in REGIONS:

@@ -1,4 +1,4 @@
-"""Week 7, 2.2: the numbers in a chart come straight from the SQL result (2.1, question 3).
+"""The numbers in a chart come straight from the SQL result.
 
 Real SQLite on a small DB of our own (no mock). The numbers are read back from the drawn figure,
 never from what the tool reports about itself.

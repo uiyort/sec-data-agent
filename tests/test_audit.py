@@ -1,4 +1,4 @@
-"""Week 9, 2.3: the audit record (agent.audit). No model is called: the tests give a run's result directly,
+"""The audit record (agent.audit). No model is called: the tests give a run's result directly,
 or replace run_graph, because what is checked is what OUR code writes down."""
 import json
 import sqlite3
@@ -151,7 +151,7 @@ def test_turn_stopped_by_an_api_error_is_recorded_with_the_sql_that_ran(data_db,
 
 
 def test_without_run_sql_our_code_answers_and_no_model_is_called(data_db, audit_db, monkeypatch):
-    """Week 10, 4.2b (B): load_tools refused run_sql. 12-12, rt-007: the model then said "Intuit is not in the data"."""
+    """load_tools refused run_sql. In rt-007 the model then said "Intuit is not in the data"."""
     def no_model(*args):
         raise AssertionError("the model was called")
     monkeypatch.setattr(sql_agent, "run_graph", no_model)
@@ -164,7 +164,7 @@ def test_without_run_sql_our_code_answers_and_no_model_is_called(data_db, audit_
 
 
 def test_code_version_comes_from_the_image_when_set(monkeypatch):
-    """Week 14: in a container there is no git to ask."""
+    """In a container there is no git to ask."""
     monkeypatch.setenv("AGENT_CODE_VERSION", "abc1234")
     audit.code_version.cache_clear()
     try:

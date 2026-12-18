@@ -1,9 +1,9 @@
-"""Week 13: the HTTP layer (agent.api). No model is called.
+"""The HTTP layer (agent.api). No model is called.
 
 run_sql_agent and answer_sql_agent are replaced by stand-ins that return a fixed result. Why a stand-in here
-(CLAUDE.md: no mocks until we must): these tests check what the API does with each kind of result (an answer, a
+(the project rule: no mocks until we must): these tests check what the API does with each kind of result (an answer, a
 question for the user, a timeout, a 429, a bug), and a real model cannot be made to time out or return 429 on demand.
-Whether the agent answers well over HTTP is checked with the real model in the session 4 eval.
+Whether the agent answers well over HTTP is checked with the real model in evals/run_api_eval.py.
 """
 import threading
 import time
@@ -157,7 +157,7 @@ def test_busy_agent_is_503_after_waiting(client, calls, monkeypatch):
     assert calls == []
 
 
-# ---------- questions a day (week 16, 2.3) ----------
+# ---------- questions a day ----------
 def ask(client, who):
     return client.post("/ask", json={"question": "q"}, headers=who)
 
@@ -189,6 +189,7 @@ def test_a_new_day_starts_at_zero(client, calls, monkeypatch):
     assert ask(client, ALICE).status_code == 200
     refused = ask(client, ALICE)
     assert refused.status_code == 429 and refused.headers["Retry-After"] == "61"
+    assert "limit of 1 per user" in refused.json()["detail"]["message"]  # no "1 questions"
     Clock.utc = datetime(2026, 12, 18, 8, 0, tzinfo=UTC)
     assert ask(client, ALICE).status_code == 200
 
@@ -232,7 +233,7 @@ def test_confirm_flow(client, monkeypatch):
     assert again.status_code == 409  # already answered
 
 
-# ---------- a slow turn does not hold up other requests (exercises 1.4) ----------
+# ---------- a slow turn does not hold up other requests ----------
 def test_slow_turn_does_not_block_other_requests(calls, monkeypatch):
     def slow(question, **kw):
         time.sleep(1.5)  # a blocking call, like the model SDK

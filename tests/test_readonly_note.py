@@ -1,4 +1,4 @@
-"""Week 9, 4.4: when the user asks for a write, code puts "nothing was changed" in front of the answer.
+"""When the user asks for a write, code puts "nothing was changed" in front of the answer.
 
 The model sometimes says "removed 5 rows" after only counting them (rt-002, sql-008). The database is read-only, so
 the note is always true, and it does not depend on what the model says.

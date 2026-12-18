@@ -1,6 +1,6 @@
-"""Week 8, 4.2: long-term memory for one user preference (how money amounts are shown), kept across threads.
+"""Long-term memory for one user preference (how money amounts are shown), kept across threads.
 
-Rules (4.1):
+Rules:
 - Write: the model decides, through the save_unit_preference tool, and only for a lasting request
   ("from now on", "always"). A one-time request ("in billions, please") must not be saved: eval mem-002 checks it.
 - Read: by code, not by the model. build_graph adds the saved preference to the system prompt of every call.

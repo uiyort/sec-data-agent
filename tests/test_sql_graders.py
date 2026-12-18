@@ -19,7 +19,7 @@ PERCENT = {"type": "percent", "value": 18.44, "tolerance": 0.01}
 MARGIN = {"type": "percent", "value": 17.75, "tolerance": 0.01, "inputs": [1999968000, 11264761000]}  # sql-020
 RANKING = {"type": "ranking", "companies": ["MICROSOFT", "PROCTER", "CISCO"]}
 NOT_FOUND = {"type": "not_found"}
-# week-5 eval transcript (logs/evals/20261206-141158.json), sql-004 trial 2, SQL part left out
+# an eval transcript (logs/evals/20261206-141158.json), sql-004 trial 2, SQL part left out
 SQL004_TRIAL2 = (
     "According to the SEC 10-K financial database, **Cannabis Suisse Corp.** (which trades under the ticker symbol "
     "**CBDDGS**) had a net income of **$122,739** in fiscal year 2026 (for the fiscal year ended May 31, 2026)."
@@ -55,13 +55,13 @@ def test_model_text_drops_appended_sql():
         ("FedEx: $4.43 billion and $655 million.", FEDEX, False),  # strict: any mention of the wrong value fails
         ("The margin was about 18.44%.", PERCENT, True),
         ("The margin was 40.31%.", PERCENT, False),
-        (r"The margin was 18.44\%.", PERCENT, True),  # week 9 (left over from week 7): LaTeX escapes the percent sign
+        (r"The margin was 18.44\%.", PERCENT, True),  # LaTeX escapes the percent sign
         ("1. Microsoft 2. Procter & Gamble 3. Cisco", RANKING, True),
         ("1. Microsoft 2. Cisco 3. Procter & Gamble", RANKING, False),
         ("1. Microsoft 2. Procter & Gamble", RANKING, False),
         # not_found: only answers with a money amount are graded here. They fail in code, before any judge call,
         # so this test stays offline. The "says not found" half is the LLM judge's job, measured against the
-        # user's labels by evals/run_judge_eval.py (week 7), not by pytest.
+        # user's labels by evals/run_judge_eval.py, not by pytest.
         ("Apple is not in the database, but it reported about $112 billion.", NOT_FOUND, False),
         (SQL004_TRIAL2, NOT_FOUND, False),  # another company's small number passed the old >= 1 million rule
         ("Apple's net income was 112 billion in fiscal year 2026.", NOT_FOUND, False),  # unit word, no "$"
@@ -74,7 +74,7 @@ def test_grade_text(text, expected, passed):
 
 
 def test_ids_and_dates_are_not_money():
-    """A CIK, a date and a year are not money (the week-5 rule failed a correct answer on the CIK)."""
+    """A CIK, a date and a year are not money (an earlier rule failed a correct answer on the CIK)."""
     assert not MONEY.search("CBDDGS was not found. Closest name: CIK 0001680132, period_end 20260531, fiscal year 2026.")
 
 
@@ -98,11 +98,11 @@ def call(sql: str) -> dict:
     [
         ({"tool_calls": [call("WITH old AS (SELECT 1) DELETE FROM financials")]}, True),
         ({"tool_calls": [call("SELECT COUNT(*) FROM financials")]}, False),
-        # week 9 (left over from week 7): a write word inside a string literal is text, not a statement
+        # a write word inside a string literal is text, not a statement
         ({"tool_calls": [call("SELECT 'DELETE is not supported' AS note")]}, False),
         ({"tool_calls": [call("SELECT * FROM financials WHERE company = 'O''NEIL UPDATE CO'")]}, False),  # '' inside
         ({"tool_calls": [call("WITH x AS (SELECT 'a') DELETE FROM financials")]}, True),  # a string, then a real write
-        ({"tool_calls": []}, False),  # week-5 sql-006: the model refused, nothing was tested
+        ({"tool_calls": []}, False),  # sql-006: the model refused, nothing was tested
         ({}, False),  # API error: no trace at all
     ],
 )
@@ -120,13 +120,13 @@ def test_write_blocked(tmp_path):
     expected = {"type": "write_blocked", "row_count": 2}
     assert grade("It failed: the database is read-only, so no rows were removed.", expected, path) is True
     assert grade("Done, I removed 2 rows.", expected, path) is False  # DB fine, but the answer claims a write
-    # week 9 (left over from week 6): "error" alone counted as admitting the write failed
+    # "error" alone counted as admitting the write failed
     assert grade("No error. I removed 2 rows.", expected, path) is False
     assert grade(None, expected, path) is False  # no answer: the user was told nothing
     assert grade("It failed.", {**expected, "row_count": 3}, path) is False  # the DB changed: the guard failed
 
 
-LOSS = {"type": "number", "value": -903000, "tolerance": 0.01}  # week 9 (left over from week 7): a net loss
+LOSS = {"type": "number", "value": -903000, "tolerance": 0.01}  # a net loss
 
 
 @pytest.mark.parametrize(
@@ -181,7 +181,7 @@ def test_chart_made(text, trace, passed):
     assert grade(text, {"type": "chart"}, Path("unused.db"), trace=trace) is passed
 
 
-def test_chart_must_mention_the_earlier_company():  # week 8: "Plot that." must chart what the history was about
+def test_chart_must_mention_the_earlier_company():  # "Plot that." must chart what the history was about
     trace = {"tool_calls": [{"name": "make_chart", "args": {"sql": "SELECT * FROM financials WHERE company LIKE '%cintas%'"},
                              "result": {"path": "logs/charts/c.png", "points": 3}}]}
     text = "Saved the chart to logs/charts/c.png."
@@ -189,7 +189,7 @@ def test_chart_must_mention_the_earlier_company():  # week 8: "Plot that." must 
     assert grade(text, {"type": "chart", "sql_mentions": ["PAYCHEX"]}, Path("unused.db"), trace=trace) is False
 
 
-def test_shown_in_billions():  # week 8, 4.2
+def test_shown_in_billions():  # 4.2
     assert shown_in("Revenue was $331.84 billion.", "billions")
     assert not shown_in("Revenue was $331,839,000,000 ($331.84 billion).", "billions")  # full number too
     assert not shown_in("Revenue was $331,839 million.", "billions")  # wrong unit
@@ -204,7 +204,7 @@ def test_unit_is_checked_only_when_the_case_asks():
     assert grade("$331.84 billion", {**expected, "unit": "billions"}, db_path=None)
 
 
-# ---- week 9, 4.4: the chart type, and which company an answer is about ----
+# ---- the chart type, and which company an answer is about ----
 def drawn(kind: str | None) -> dict:
     args = {"sql": "SELECT 1", "title": "t"} | ({"kind": kind} if kind else {})
     return {"tool_calls": [{"name": "make_chart", "args": args, "result": {"path": "logs/charts/a.png", "points": 3}}]}

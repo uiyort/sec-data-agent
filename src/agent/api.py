@@ -1,21 +1,21 @@
-"""Week 13: the data agent over HTTP (FastAPI).
+"""The data agent over HTTP (FastAPI).
 
 Run: AGENT_API_KEYS="dev-key:alice" uv run uvicorn agent.api:app --port 8000
      (AGENT_API_KEYS: "key:user" pairs, comma separated; may also be set in .env)
 
-Design (exercises 2.1-2.3):
-- Who the caller is comes from the X-API-Key header, looked up on the server (2.3 ①), never from the body: a
-  body can say anything. user_id also picks the long-term memory (week 8), so a forged one reads someone else's.
-- The server makes every thread_id and remembers its owner; a request that names one is checked against the caller
-  (2.3 ②). Another user's thread and an unknown thread get the same 404, so ids cannot be probed.
+Design:
+- Who the caller is comes from the X-API-Key header, looked up on the server, never from the body: a
+  body can say anything. user_id also picks the long-term memory, so a forged one reads someone else's.
+- The server makes every thread_id and remembers its owner; a request that names one is checked against the caller.
+  Another user's thread and an unknown thread get the same 404, so ids cannot be probed.
 - The answer holds what a person or a program needs: status, answer, the SQL with its rows, calls, thread_id,
-  turn_id. The trace and the raw error text stay on the server in the audit record, found by turn_id (2.1).
-- Status codes (2.2): 422 bad request shape, 401 no or unknown key, 404 not your thread, 409 nothing to confirm,
-  429 + Retry-After when today's questions are used up (week 16, 2.3), 503 + Retry-After when the model or this
+  turn_id. The trace and the raw error text stay on the server in the audit record, found by turn_id.
+- Status codes: 422 bad request shape, 401 no or unknown key, 404 not your thread, 409 nothing to confirm,
+  429 + Retry-After when today's questions are used up, 503 + Retry-After when the model or this
   server is busy, 504 agent timeout, 500 our side failed.
-- One agent run at a time per process; a request waits up to MAX_WAIT_SECONDS for its turn, then gets 503 (2.3 ③).
+- One agent run at a time per process; a request waits up to MAX_WAIT_SECONDS for its turn, then gets 503.
 - Endpoints that run the agent are def, not async def: run_sql_agent blocks for seconds, and FastAPI runs def
-  endpoints in a thread pool, so the event loop stays free for other requests (1.2-1.4).
+  endpoints in a thread pool, so the event loop stays free for other requests.
 """
 import logging
 import os
@@ -40,12 +40,12 @@ log = logging.getLogger(__name__)
 load_dotenv()
 
 MAX_ROWS = 20  # rows per query in the answer; the SQL can be run again on the read-only data for the rest
-# One run is ~8.8 s and ~2.47 model calls (week 12, arm A), so one run after another is already ~17 calls a minute,
+# One run is ~8.8 s and ~2.47 model calls, so one run after another is already ~17 calls a minute,
 # over the free tier's 15. More than one at a time would only trade a wait here for a 429 from the model.
 AGENT_SLOTS = threading.BoundedSemaphore(1)  # per process: each worker process would have its own
 MAX_WAIT_SECONDS = 30
 RETRY_AFTER_SECONDS = 30
-# Questions a day (week 16, 2.3). The free tier allows 500 model calls a day and one question takes 5 at most, so 100
+# Questions a day. The free tier allows 500 model calls a day and one question takes 5 at most, so 100
 # questions use 500 at worst (a /confirm can add a few and is not counted). Local evals share the same 500.
 DAILY_PER_USER = int(os.environ.get("AGENT_DAILY_PER_USER", "30"))
 DAILY_TOTAL = int(os.environ.get("AGENT_DAILY_TOTAL", "100"))
@@ -60,7 +60,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="SEC 10-K data agent", lifespan=lifespan)
 
 
-# ---------- request and answer shapes (2.1) ----------
+# ---------- request and answer shapes ----------
 class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")  # a user_id in the body is refused (422), not silently ignored
     question: str = Field(min_length=1, max_length=2000)
@@ -70,7 +70,7 @@ class AskRequest(BaseModel):
 class ConfirmRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     thread_id: str
-    approved: StrictBool  # JSON true/false only: "no" is not read as a yes or a no (week 9, 4.3)
+    approved: StrictBool  # JSON true/false only: "no" is not read as a yes or a no
 
 
 class Query(BaseModel):
@@ -96,7 +96,7 @@ def error(error_type: str, message: str, turn_id: str | None = None) -> dict:
     return {"error_type": error_type, "message": message, "turn_id": turn_id}
 
 
-# ---------- who is calling (2.3 ①) ----------
+# ---------- who is calling ----------
 def api_keys() -> dict[str, str]:
     """AGENT_API_KEYS="key1:alice,key2:bob" -> {"key1": "alice", "key2": "bob"}. Read per request (tests set it)."""
     pairs = [p.split(":", 1) for p in os.environ.get("AGENT_API_KEYS", "").split(",") if ":" in p]
@@ -110,7 +110,7 @@ def current_user(x_api_key: str | None = Header(default=None)) -> str:
     return user
 
 
-# ---------- whose thread (2.3 ②) ----------
+# ---------- whose thread ----------
 # In memory, like the agent's checkpointer (graph_loop: InMemorySaver): both are gone when the process ends.
 THREAD_OWNER: dict[str, str] = {}
 PENDING: set[str] = set()  # threads stopped to ask the user, waiting for /confirm
@@ -128,12 +128,12 @@ def check_owner(thread_id: str, user: str) -> None:
     with THREADS_LOCK:
         owner = THREAD_OWNER.get(thread_id)
     if owner != user:  # unknown and someone else's look the same
-        # Conversations are lost when the instance is replaced (week 16, 2.2), so say what to do next
+        # Conversations are lost when the instance is replaced, so say what to do next
         raise HTTPException(404, detail=error("thread_not_found", "No such conversation. It may have ended: ask again"
                                               " without thread_id to start a new one."))
 
 
-# ---------- questions a day (week 16, 2.3) ----------
+# ---------- questions a day ----------
 # In memory: a new instance starts again at 0, so a user can get more than the limit. What then stops us is the
 # model's own free limit of 500 calls, and neither costs money. With a paid key this must move to a shared store.
 PACIFIC = ZoneInfo("America/Los_Angeles")  # the model's daily quota starts again at midnight there, so ours does too
@@ -161,14 +161,14 @@ def check_quota(user: str, count: bool = False) -> None:
     with ASKED_LOCK:
         total = sum(n for (day, _), n in ASKED.items() if day == today)
         if ASKED[today, user] >= DAILY_PER_USER:
-            raise until_reset(429, "daily_limit", f"You have used your {DAILY_PER_USER} questions for today.")
+            raise until_reset(429, "daily_limit", f"You have reached today's limit of {DAILY_PER_USER} per user.")
         if total >= DAILY_TOTAL:
             raise until_reset(429, "daily_limit", "Today's questions are used up, by all users together.")
         if count:
             ASKED[today, user] += 1
 
 
-# ---------- one run at a time (2.3 ③) ----------
+# ---------- one run at a time ----------
 @contextmanager
 def agent_slot():
     """Wait up to MAX_WAIT_SECONDS for the agent, then give up with 503. Depends(max_concurrency=...) would make
@@ -241,7 +241,7 @@ def to_response(result: dict, thread_id: str) -> AskResponse:
 
 @contextmanager
 def request_span(name: str):
-    """Week 15: the root span of one request. turn_id goes here as well (2.1 ③), and so does the reason of a failure:
+    """The root span of one request. turn_id goes here as well, and so does the reason of a failure:
     by now every failure is an HTTPException whose error_type says what it was."""
     failure = None
     with tracing.step(name) as span:

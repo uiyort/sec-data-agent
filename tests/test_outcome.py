@@ -1,4 +1,4 @@
-"""Week 9, 5.1: what counts as UNTESTED. The user's rule: the API failed (503, 429) = UNTESTED; the agent gave no
+"""What counts as UNTESTED. The user's rule: the API failed (503, 429) = UNTESTED; the agent gave no
 answer for a reason we can look into (step limit, timeout, our own bug) = FAIL."""
 import httpx
 import pytest
@@ -99,7 +99,7 @@ def test_summary_is_short_when_everything_was_tested():
     assert summary(["PASS", "FAIL"]) == "pass 1/2"
 
 
-# Week 15, 3.1: one suite against its line
+# One suite against its line
 def trials(**counts):
     return [verdict for verdict, n in counts.items() for _ in range(n)]
 
@@ -107,7 +107,7 @@ def trials(**counts):
 @pytest.mark.parametrize("verdicts, expected", [
     (trials(PASS=64, FAIL=5), "PASS"),
     (trials(PASS=63, FAIL=6), "FAIL"),
-    (trials(PASS=39, FAIL=1), "INCOMPLETE"),  # 3.1 ③: the quota ran out after 40 of 69
+    (trials(PASS=39, FAIL=1), "INCOMPLETE"),  # The quota ran out after 40 of 69
     (trials(PASS=64, UNTESTED=5), "PASS"),  # the missing ones can no longer change it
     (trials(PASS=60, FAIL=6, UNTESTED=3), "FAIL"),  # nor here: 63 at best
     (trials(PASS=63, FAIL=5, UNTESTED=1), "INCOMPLETE"),

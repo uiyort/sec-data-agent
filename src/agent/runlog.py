@@ -23,13 +23,13 @@ class _Tee:
 
 @contextlib.contextmanager
 def tee_to_log(name: str, header: str = "") -> Iterator[None]:
-    """with 块里 print 的内容同时写进 logs/<name>.log；出错时把 traceback 也写进去，然后退出。"""
+    """Inside the with block, print also goes to logs/<name>.log; on an error the traceback goes there too, then exit."""
     log_path = PROJECT_ROOT / "logs" / f"{name}.log"
     log_path.parent.mkdir(exist_ok=True)
     with log_path.open("a", encoding="utf-8") as f, contextlib.redirect_stdout(_Tee(sys.stdout, f)):
         print(f"\n===== {datetime.now():%Y-%m-%d %H:%M:%S} {header} =====")
         try:
             yield
-        except Exception:  # noqa: BLE001 记录任何报错，然后照常退出
+        except Exception:  # noqa: BLE001 log any error, then exit as usual
             print(traceback.format_exc())
             sys.exit(1)

@@ -17,5 +17,5 @@ logs/
 data/raw/
 data/*.db
 
-# Week 6: embedding index, regenerated from data/fsds.db
+# Embedding index, regenerated from data/fsds.db
 data/company_index.json

@@ -12,7 +12,7 @@ TRACE = {
 
 
 def test_executed_sql_lists_only_what_ran():
-    """Week 11 warm-up: an {"error"} result never ran, so it is not under "SQL executed".
+    """An {"error"} result never ran, so it is not under "SQL executed".
     The user sees only what ran; what was tried stays in the trace and the audit record."""
     assert executed_sql(TRACE) == ["SELECT 1"]
 

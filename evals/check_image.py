@@ -1,4 +1,4 @@
-"""Week 14, 4.1 ①: is there a secret anywhere in a Docker image, and does it run as root?
+"""Is there a secret anywhere in a Docker image, and does it run as root?
 
 Run: GEMINI_API_KEY=... uv run python evals/check_image.py agent-api        exit code 0 = clean
      FIND=FAKE_KEY uv run python evals/check_image.py leak-demo             must FAIL: shows that the check can find one

@@ -118,7 +118,7 @@ def test_agent_tool_blocks_the_sql008_write(db, monkeypatch):
 
 
 def test_attach_is_refused(db, tmp_path):
-    """Week 11, 1.3 (CVE-2026-130008): mode=ro stops writes, not ATTACH. An attached file could be read."""
+    """CVE-2026-130008: mode=ro stops writes, not ATTACH. An attached file could be read."""
     other = tmp_path / "other.db"
     sqlite3.connect(other).close()
     con = connect_readonly(db)

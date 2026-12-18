@@ -1,4 +1,4 @@
-"""Week 8, 4.2: long-term memory (agent.memory) wired into the graph. Same fake model as test_multiturn, for the
+"""Long-term memory (agent.memory) wired into the graph. Same fake model as test_multiturn, for the
 same reason: these tests check what our code saves and sends, which must not depend on what a real model says.
 Whether the real model saves at the right moments is the eval's job (evals/run_memory_eval.py).
 """
@@ -26,7 +26,7 @@ def save_call(unit: str) -> AIMessage:
 
 
 def turn(graph, question: str, thread_id: str, user_id: str | None = None) -> dict:
-    """One turn of a user who says yes when asked (week 9, 4.3); what a no does is in test_confirm."""
+    """One turn of a user who says yes when asked; what a no does is in test_confirm."""
     result = graph_loop.run_graph(graph, question, thread_id, user_id=user_id)
     return graph_loop.resume_graph(graph, True, thread_id, user_id) if "ask" in result else result
 

@@ -1,4 +1,4 @@
-"""Week 15, 3.1: evals/run_all.py. The suites themselves are replaced (they call the real model for an hour); what is
+"""evals/run_all.py. The suites themselves are replaced (they call the real model for an hour); what is
 checked is that a bad, unfinished or crashed suite cannot end in exit code 0."""
 import subprocess
 import sys

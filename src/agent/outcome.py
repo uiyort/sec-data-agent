@@ -1,4 +1,4 @@
-"""Week 9, 5.1: one trial of an eval is PASS, FAIL or UNTESTED; the runners in evals/ share these rules.
+"""One trial of an eval is PASS, FAIL or UNTESTED; the runners in evals/ share these rules.
 
 UNTESTED  the API failed (503, 429, no network), so nothing was learned about the agent: left out of the score
 FAIL      a wrong answer, or no answer for a reason we can look into (step limit, timeout, a bug of ours)
@@ -55,7 +55,7 @@ def summary(verdicts: list[str]) -> str:
 
 
 def decide(verdicts: list[str], planned: int, line: int) -> str:
-    """Week 15, 3.1: one suite against its pass line, which is fixed before the run.
+    """One suite against its pass line, which is fixed before the run.
 
     PASS        line reached, whatever the missing trials would have been
     FAIL        line out of reach, even if every missing trial had passed

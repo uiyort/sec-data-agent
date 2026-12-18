@@ -1,14 +1,14 @@
-"""Week 9, 2.3: the audit record. One row per turn of the data agent, so an answer can be traced and its numbers
+"""The audit record. One row per turn of the data agent, so an answer can be traced and its numbers
 reproduced later.
 
-Rules (2.2):
+Rules:
 - Written by code after every turn (run_sql_agent), failed turns included. The model has no tool for it.
 - Append-only: triggers reject UPDATE and DELETE. Nothing in our code changes or removes a row.
   Limit: anyone who can open the file can drop the triggers or delete the file. A real system keeps the
   records where the app cannot change them (separate permissions, write-once storage).
 - Reproducible = the numbers, not the wording: replay() runs each recorded SQL again and compares the rows.
   That needs the same data, so the record keeps a hash of the database file (data_version).
-- Week 16: on Cloud Run the record goes to Cloud Logging instead of the file (agent.cloud). turn_id is random, not
+- On Cloud Run the record goes to Cloud Logging instead of the file (agent.cloud). turn_id is random, not
   counted: a new instance would start again at 1, and one number would lead to two records.
 logs/ is in .gitignore: the records hold users' questions.
 """
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS audit (
     rag           INTEGER NOT NULL,
     tools_offered TEXT NOT NULL,     -- JSON list: this turn's tools
     tool_calls    TEXT NOT NULL,     -- JSON list from the trace: name, args (the SQL), result (the rows)
-    turn_id       TEXT               -- given to the user; NULL before week 16, when it was the id
+    turn_id       TEXT               -- given to the user; NULL in older files, where the row id was the turn id
 );
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit
 BEGIN SELECT RAISE(ABORT, 'audit records are append-only'); END;
@@ -53,7 +53,7 @@ BEGIN SELECT RAISE(ABORT, 'audit records are append-only'); END;
 @cache
 def code_version() -> str:
     """The commit this process runs, read once. Not a code version on its own if files were edited after it.
-    Week 14: a container has no git and no .git, so the image carries the version it was built from (Dockerfile)."""
+    A container has no git and no .git, so the image carries the version it was built from (Dockerfile)."""
     if built_from := os.environ.get("AGENT_CODE_VERSION"):
         return built_from
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=False).stdout.strip()
@@ -70,7 +70,7 @@ def connect(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(path)
     con.executescript(SCHEMA)
-    if "turn_id" not in [column[1] for column in con.execute("PRAGMA table_info(audit)")]:  # a file from before week 16
+    if "turn_id" not in [column[1] for column in con.execute("PRAGMA table_info(audit)")]:  # a file from an older version
         con.execute("ALTER TABLE audit ADD COLUMN turn_id TEXT")
     con.execute("CREATE UNIQUE INDEX IF NOT EXISTS audit_turn_id ON audit (turn_id)")
     return con
@@ -128,7 +128,7 @@ def replay(turn_id: str, db_path: Path | None = None, path: Path | None = None) 
     for call in tool_calls:
         if call["name"] not in ("run_sql", "make_chart") or not isinstance(call.get("result"), dict):
             continue
-        if call["result"].get("blocked") or "sql" not in call["args"]:  # it never ran (2.5)
+        if call["result"].get("blocked") or "sql" not in call["args"]:  # it never ran
             continue
         if call["name"] == "make_chart":  # its record has no rows to compare with: listed, but not checked
             checks.append({"sql": call["args"]["sql"], "same_rows": None})

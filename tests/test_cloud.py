@@ -1,4 +1,4 @@
-"""Week 16, 2.1: on Cloud Run the audit record and the trace are JSON lines on stdout; elsewhere they are files.
+"""On Cloud Run the audit record and the trace are JSON lines on stdout; elsewhere they are files.
 No model is called."""
 import json
 import sqlite3
@@ -58,7 +58,7 @@ def test_two_records_never_share_a_turn_id():
     assert len({audit.record("q", RESULT, **WHO) for _ in range(20)}) == 20
 
 
-def test_a_file_from_before_week_16_still_works():
+def test_a_file_from_an_older_version_still_works():
     con = sqlite3.connect(audit.AUDIT_DB)
     con.executescript(audit.SCHEMA.replace("TEXT NOT NULL,     -- JSON list from", "TEXT NOT NULL -- JSON list from")
                       .replace("    turn_id       TEXT               -- given", "    -- given"))

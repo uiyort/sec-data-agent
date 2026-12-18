@@ -1,10 +1,10 @@
-"""Week 15: one trace per turn (OpenTelemetry): which step took how long, how many tokens it used, where it failed.
+"""One trace per turn (OpenTelemetry): which step took how long, how many tokens it used, where it failed.
 
 Read one: uv run python -m agent.tracing a3f9c2e10b7d      (the turn_id the user was given)
           uv run python -m agent.tracing                   (the latest)
-On Cloud Run the spans go to Cloud Logging, not to the file (week 16, agent.cloud).
+On Cloud Run the spans go to Cloud Logging, not to the file.
 
-Split with the audit record (exercises 2.1): the trace says how a turn went, the audit record says what was said.
+Split with the audit record: the trace says how a turn went, the audit record says what was said.
 So the question, the SQL, the rows and the text of an error are NOT in the trace. They are in the audit record under
 the same turn_id. A trace may be sent to a third party (LangSmith); the audit record stays in logs/audit.db or, on
 Cloud Run, in our own Google project.
@@ -136,7 +136,7 @@ def load(turn_id: str | None = None, path: Path = TRACE_FILE) -> list[dict]:
     """The spans of the newest trace with this turn_id; None = the newest trace."""
     with path.open(encoding="utf-8") as f:
         spans = [json.loads(line) for line in f]
-    # str(): before week 16 a turn_id was a number
+    # str(): in older records a turn_id was a number
     found = [s for s in spans if turn_id is None or str(s["attributes"].get("turn_id")) == str(turn_id)]
     if not found:
         raise KeyError(f"no trace for turn {turn_id} in {path}")

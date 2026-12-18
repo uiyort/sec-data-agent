@@ -1,17 +1,17 @@
-"""Week 13, 4.2: the same SQL cases, asked through the HTTP API instead of calling run_sql_agent directly.
+"""The same SQL cases, asked through the HTTP API instead of calling run_sql_agent directly.
 
 Run: uv run python -X utf8 evals/run_api_eval.py
-     EVAL_API_KEY=... uv run python -X utf8 evals/run_api_eval.py --url http://localhost:8000    (week 14)
+     EVAL_API_KEY=... uv run python -X utf8 evals/run_api_eval.py --url http://localhost:8000
      --url: ask a server that is already running, e.g. the container, instead of starting one here.
 Output goes to logs/run_api_eval.log; every transcript is saved to logs/evals/<timestamp>.json.
 
-What is compared (fixed before the run, docs/units/week13/exercises.md 4.1):
+What is compared (fixed before the first run):
 - 8 cases that grade() can judge from the answer text alone, all 3/3 in the direct run of 2026-12-12 (24/24).
 - The server runs in its own process. Its API key is made up here and only put into that process's environment,
   so nothing is read from or written to .env. The user is new on every run, so it has no saved preferences.
   Known difference from the direct run: with a user, the agent is also offered the memory tools.
 - 200 answered: graded by grade(). 503: UNTESTED (the model's quota, nothing learned). 504, 500, anything else: FAIL.
-  429 (week 16, our own daily limit): UNTESTED too, for the same reason.
+  429: UNTESTED too, for the same reason.
 - Pass: at least 23/24, and no FAIL caused by the API layer (read every FAIL in the transcript).
 """
 import argparse
@@ -65,7 +65,7 @@ def start_server(key: str, user: str, port: int) -> subprocess.Popen:
 
 
 def outcome(response: httpx.Response, case: dict) -> str:
-    """The 4.1 ③ rules."""
+    """The rules above: 200 is graded, 503 and 429 are UNTESTED, anything else is FAIL."""
     if response.status_code in (429, 503):
         return "UNTESTED"
     if response.status_code != 200:

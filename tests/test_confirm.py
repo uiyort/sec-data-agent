@@ -1,4 +1,4 @@
-"""Week 9, 4.3: a tool whose effect outlives the answer runs only after the user says yes.
+"""A tool whose effect outlives the answer runs only after the user says yes.
 
 Same fake model as test_allowlist, for the same reason: a real model cannot be made to call a tool on demand.
 What is checked is the side effect (what the store holds), not the answer.
@@ -83,7 +83,7 @@ def test_other_tools_are_not_asked_about(monkeypatch):
     assert start(graph)["text"] == "ok" and len(PINGS) == 1
 
 
-def test_a_call_in_the_same_step_runs_once(monkeypatch):  # the stopped node runs again from its start (4.1)
+def test_a_call_in_the_same_step_runs_once(monkeypatch):  # the stopped node runs again from its start
     graph, store, _ = make(monkeypatch, [call("ping", "c2"), SAVE])
     start(graph)
     graph_loop.resume_graph(graph, True, "t1", "u1")

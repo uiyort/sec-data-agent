@@ -1,8 +1,8 @@
 from agent.dispatch import TOOLS, run_tool
 
-# calculate：正常计算、除以 0、不支持的运算符、传入的不是数字
-# query_sales：正常查询（检查 count）、地区不存在、两个条件都没传
-# run_tool：缺参数、多参数、工具不存在、工具内部出错
+# calculate: normal, divide by 0, unknown operator, not a number
+# query_sales: normal (count checked), unknown region, no filter at all
+# run_tool: missing argument, extra argument, unknown tool, the tool itself fails
 
 def test_calculate_normal():
     assert run_tool("calculate", {"a": 10, "b": 5, "op": "+"}) == {"result": 15}
@@ -14,7 +14,7 @@ def test_calculate_invalid_operator():
     assert run_tool("calculate", {"a": 10, "b": 5, "op": "^"}) == {"error": "无效的运算符: ^. 仅支持 +, -, *, /, ×"}
 
 def test_calculate_non_numeric():
-    assert run_tool("calculate", {"a": "ten", "b": 5, "op": "+"}) == {"error": "操作数必须是数字"}  # 只检查有 error 键
+    assert run_tool("calculate", {"a": "ten", "b": 5, "op": "+"}) == {"error": "操作数必须是数字"}
 
 def test_query_sales_normal():
     result = run_tool("query_sales", {"region": "华东", "product": "笔记本"})
@@ -41,7 +41,7 @@ def test_run_tool_nonexistent_tool():
     assert "error" in result
 
 def test_run_tool_internal_error_with_exception(monkeypatch):
-    # 假设 calculate 内部抛异常，比如除以 0
+    # a tool that raises inside
     monkeypatch.setitem(TOOLS, "boom", lambda: 1 / 0)
     result = run_tool("boom", {})
     assert "error" in result

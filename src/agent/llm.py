@@ -5,13 +5,13 @@ from functools import cache
 from dotenv import load_dotenv
 from google import genai
 
-# Week 14: the environment can pick another model (docker run -e AGENT_MODEL=openai/gpt-oss-120b) without a new image.
+# The environment can pick another model (docker run -e AGENT_MODEL=openai/gpt-oss-120b) without a new image.
 # Read at import, before any .env is loaded: set it in the environment, not in .env.
-MODEL = os.environ.get("AGENT_MODEL") or "gemini-3.5-flash-lite"  # 以 AI Studio 当前显示的为准
+MODEL = os.environ.get("AGENT_MODEL") or "gemini-3.5-flash-lite"  # check the name in AI Studio
 
 @cache
 def get_client() -> genai.Client:
-    """第一次调用时才创建 client。import 本模块不会读 .env，也不会连网，测试可以离线跑。"""
+    """Make the client on first use. Importing this module reads no .env and opens no connection, so tests run offline."""
     load_dotenv()
     return genai.Client()
 

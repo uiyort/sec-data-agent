@@ -8,7 +8,7 @@ LOG_FILE = PROJECT_ROOT / "logs" / "calls.jsonl"
 
 
 def log_call(record: dict) -> None:
-    """把一次调用的记录追加到 JSONL 文件，自动加上时间。"""
+    """Append one call's record to the JSONL file, with the time added."""
     LOG_FILE.parent.mkdir(exist_ok=True)
     record = {"time": datetime.now().isoformat(timespec="seconds"), **record}
     with LOG_FILE.open("a", encoding="utf-8") as f:

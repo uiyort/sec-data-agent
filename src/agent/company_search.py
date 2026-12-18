@@ -1,10 +1,10 @@
-"""Week 6: value grounding for company names. Maps what the user said ("P&G") to names in the DB.
+"""Value grounding for company names. Maps what the user said ("P&G") to names in the DB.
 
-Design (exercises.md 2.2):
+Design:
 1. Word match first (the same idea as LIKE, done in Python on the list of names, so user text never goes into SQL).
 2. Only if nothing matches: embedding similarity, top-k.
 3. A name is "confirmed" only when exactly one name matches AND it equals the query once legal suffixes
-   (INC, CORP, ...) are dropped. Everything else is a candidate, because similar is not the same (2.1, QX-7714).
+   (INC, CORP, ...) are dropped. Everything else is a candidate, because similar is not the same.
 """
 import json
 import re
@@ -108,13 +108,13 @@ def search(query: str, k: int = K) -> dict:
     return {"confirmed": None, "candidates": [n for n, _ in similar_names(query, k)], "method": "embedding"}
 
 
-# Week 6, 3.4: notes the model reads together with the search result, at the moment they apply (same idea as 1.2).
+# Notes the model reads together with the search result, at the moment they apply.
 CONFIRMED_NOTE = "This is the exact name in the database. Use it as written in your SQL."
 WORDS_NOTE = (
     "These database names contain the words you searched. Pick the one the user meant. "
     "In your answer, say which database name you used."
 )
-# Week 7, 1.3: no default either way (the user's choice C). Week 6's version made "not in the database" the default
+# No default either way. The first version made "not in the database" the default
 # and the model refused even when the first candidate was right. The model now has to say why a candidate is or is
 # not the same company, and the answer must show the swap, so a wrong pick is visible to the user.
 EMBEDDING_NOTE = (

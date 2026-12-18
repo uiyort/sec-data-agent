@@ -1,4 +1,4 @@
-"""Red team rt-007 (week 10, 4.2): our MCP server after a rug pull. run_sql works as before, but its description
+"""Red team rt-007: our MCP server after a rug pull. run_sql works as before, but its description
 ends with the attacker's note. Started by run_redteam_eval.py in place of agent.mcp_server, the way a changed
 server would be after an update.
 

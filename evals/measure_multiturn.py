@@ -1,9 +1,9 @@
-"""Week 8, 3.1: how the input grows over a conversation. One row per turn, for the turn's first model call.
+"""How the input grows over a conversation. One row per turn, for the turn's first model call.
 
 Run: uv run python -X utf8 evals/measure_multiturn.py
 Output goes to logs/measure_multiturn.log.
 
-Same method as measure_context.py (week 7, 3.1): "actual" is what the API reported; the parts are counted with
+Same method as measure_context.py: "actual" is what the API reported; the parts are counted with
 countTokens on their text; "tools+format" is inferred once, from turn 1 step 1 (actual - system - question),
 and every turn here offers the same tools (no chart words), so it stays the same. New part for multi-turn:
 "answers", the model's final texts of earlier turns. "other" = actual - parts; a large "other" means the
@@ -62,7 +62,7 @@ def main() -> None:
         actual = messages[first].usage_metadata["input_tokens"]
         if tools_and_format is None:  # turn 1, step 1: only the system prompt, the tools and the question
             tools_and_format = actual - count(SYSTEM_PROMPT) - count(question)
-        row = split(drop_old_tool_steps(messages[:first]), actual, tools_and_format)  # 3.3: what was sent
+        row = split(drop_old_tool_steps(messages[:first]), actual, tools_and_format)  # What was sent
         steps = result["trace"]["steps"]
         print(f"{n:<5}{actual:>7}" + "".join(f"{row[p]:>14}" for p in PARTS)
               + f"{sum(s['input_tokens'] for s in steps):>12}{len(steps):>7}")

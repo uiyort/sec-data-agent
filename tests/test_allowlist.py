@@ -1,4 +1,4 @@
-"""Week 9, 2.5: a tool that was not offered this turn must not run, even when the model calls it.
+"""A tool that was not offered this turn must not run, even when the model calls it.
 
 A fake model is needed: a real one cannot be made to call a tool it was not given. What is checked is the side
 effect (was anything saved?), not the answer: a model can say "saved" when nothing was, and the other way round.
@@ -31,7 +31,7 @@ def run(monkeypatch, calls: list[dict], tool_names: list[str] | None):
     tools = [StructuredTool.from_function(ping), StructuredTool.from_function(save_unit_preference)]
     graph = graph_loop.build_graph(tools, store=store)
     result = graph_loop.run_graph(graph, "q", None, tool_names, "u1")
-    if "ask" in result:  # 4.3: saving needs a yes. Always given here, so that only the allowlist can stop a call
+    if "ask" in result:  # Saving needs a yes. Always given here, so that only the allowlist can stop a call
         result = graph_loop.resume_graph(graph, True, result["thread_id"], "u1")
     return result, store, model
 

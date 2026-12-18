@@ -1,4 +1,4 @@
-"""Week 14, 3.2: what stops the API from starting. No server is started and no key is needed."""
+"""What stops the API from starting. No server is started and no key is needed."""
 import pytest
 
 from agent.serve import problems

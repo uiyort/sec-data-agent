@@ -1,6 +1,6 @@
 """Eval v0: run every case TRIALS times with the real API, grade each trial, report per-case pass rate.
 
-Challenge 3.3b: fill in the TODOs in main(). Loading cases and saving transcripts are boilerplate (given).
+The first eval runner (calculator and sales agent). load_cases and save_transcripts are shared by the other runners.
 
 Run: uv run evals/run_eval.py
 Output goes to logs/run_eval.log; every transcript is saved to logs/evals/<timestamp>.json.
@@ -42,11 +42,7 @@ def main() -> None:
     records = []  # one dict per trial, saved at the end
     SLEEP_SECONDS = 12  # wait between trials to avoid rate limits
     for case in cases:
-        # TODO 1: run this case TRIALS times. For each trial:
-        #   - call run_agent(case["question"])
-        #   - run the 3 graders
-        #   - decide whether this trial passes (your rule from exercises.md)
-        #   - append one dict to records
+        # Each trial: run the agent, grade answer, tools and steps; the trial passes only if all three pass.
         case_id = case["id"]
         for trial in range(1, TRIALS + 1):
             print(f"Case {case_id}, Trial {trial}:")
@@ -54,8 +50,8 @@ def main() -> None:
             start = time.perf_counter()
             try:
                 result = run_agent(case["question"])
-            except Exception as  e:# noqa: BLE001 故意要接住所有异常的
-                print(f"运行案例时出错：{e}")
+            except Exception as  e:# noqa: BLE001 any error is a failed trial, not a crash
+                print(f"Error while running the case: {e}")
                 result = {"text": None, "error": str(e), "trace": {}}
             latency_s = round(time.perf_counter() - start, 2)  # agent time only, failed trials included
             text = result.get("text")
@@ -80,9 +76,8 @@ def main() -> None:
                 'latency_s': latency_s
             })
 
-        # TODO 2: print one line per case: id, how many trials passed out of TRIALS
-        # 目标输出（每道题一行，最后一行是汇总），格式你来定，大致像这样：**
-# sales-003  pass 3/3  answer 3/3  tools 3/3  steps 2/2/2 (expected 2)  cost $0.00041
+        # One line per case, e.g.
+        # sales-003  pass 3/3  answer 3/3  tools 3/3  steps 2/2/2 (expected 2)  cost $0.00041
         case_records = [record for record in records if record["case_id"] == case_id]
         passed_trials = sum(1 for record in case_records if record["grades"]["passed"])
         answer_passed = sum(1 for record in case_records if record["grades"]["answer"])
@@ -92,9 +87,8 @@ def main() -> None:
         total_cost = sum(record['cost'] for record in case_records)
         print(f"{case_id}  pass {passed_trials}/{TRIALS}  answer {answer_passed}/{TRIALS}  tools {tools_passed}/{TRIALS}  steps {steps_passed}/{TRIALS} (expected {expected_steps})  cost ${total_cost:.5f} avg latency {sum(record['latency_s'] for record in case_records)/TRIALS:.2f}s")
 
-    # TODO 3: print the overall pass rate (passed trials / total trials)
-    #目标输出（每道题一行，最后一行是汇总），格式你来定，大致像这样：**
-# TOTAL  pass 15/27  answer 20/27  tools 18/27  cost $0.0105
+    # Then the total, e.g.
+    # TOTAL  pass 15/27  answer 20/27  tools 18/27  cost $0.0105
     total_trials = len(records)
     total_passed = sum(1 for record in records if record["grades"]["passed"])
     total_answer_passed = sum(1 for record in records if record["grades"]["answer"])

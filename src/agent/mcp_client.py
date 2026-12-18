@@ -1,19 +1,19 @@
-"""Week 10, 3.2: the agent's side of MCP. Turns the tools an MCP server lists into LangChain tools for build_graph.
+"""The agent's side of MCP. Turns the tools an MCP server lists into LangChain tools for build_graph.
 
 3.1 (A): every tool call starts the server, makes the call and closes it again (about 1.3 s each, measured 12-12).
 Nothing to keep open, and a server that crashed is simply started again on the next call. The server is given
 the DB path at that moment (sql_tool.DB_PATH), so the evals' per-trial copy and the audit's data_version keep
-pointing at the same file, as in week 9.
+pointing at the same file, as the in-process tool did.
 
-The result keeps week 9's contract, {"columns", "rows", "truncated"} or {"error": ...}: the trace, executed_sql and
+The result keeps the in-process tool's contract, {"columns", "rows", "truncated"} or {"error": ...}: the trace, executed_sql and
 audit.replay read it as a dict, and the model sees what it saw before. An MCP error (is_error) becomes
 {"error": <the server's text>}.
 
 If the server cannot be started, dies during a call or fails for a reason that is not the SQL, the call raises
-ToolDown: the run fails and counts as FAIL (3.1 ②), because the cause is on our side. Week 15: until then LangGraph
-caught that exception and gave it to the model as a result; graph_loop.tool_error now lets ToolDown through.
+ToolDown: the run fails and counts as FAIL, because the cause is on our side. LangGraph's ToolNode used to
+catch that exception and gave it to the model as a result; graph_loop.tool_error now lets ToolDown through.
 
-4.1 (A, default deny): what the server says about a tool is the server's to change, and the model reads all of it.
+Default deny: what the server says about a tool is the server's to change, and the model reads all of it.
 So each tool's description and input schema must equal the copy in pinned_tools.json, which a person reviewed and
 committed. A tool that differs, or is not pinned at all, is not given to the model: the agent works without it and
 says so on stderr at start-up. To accept a change, print the server's tools (uv run python -m agent.mcp_client),
@@ -78,7 +78,7 @@ def as_pin(tool) -> dict:
 def load_tools(server=None) -> list[StructuredTool]:
     """Asks the server for its tools once, when the agent is built. A server that does not start stops the agent
     there, before any question is asked, instead of failing every run of an eval.
-    Only tools that match their pin are returned (4.1); the others are named on stderr."""
+    Only tools that match their pin are returned; the others are named on stderr."""
     tools = asyncio.run(list_server_tools(server or launch()))
     pins = json.loads(PIN_FILE.read_text(encoding="utf-8"))
     kept = []

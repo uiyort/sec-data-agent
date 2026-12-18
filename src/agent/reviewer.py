@@ -1,10 +1,10 @@
-"""Week 12: checks after the data agent has answered, and a redo when a check finds a problem.
+"""Checks after the data agent has answered, and a redo when a check finds a problem.
 
-Layers (exercises 2.2 and 2.3, the user's design): A = the agent's answer; AB = A after the code check; AC = A after
+Layers: A = the agent's answer; AB = A after the code check; AC = A after
 the model reviewer; ABC = AB after the model reviewer. Each check sends the answer back for one redo only when it
 finds a problem.
 
-  code  (check_by_code), exercises 1.3 items 1 and 2: every money amount in the answer is in the tool results (or
+  code  (check_by_code): every money amount in the answer is in the tool results (or
         in the question); "not found" only after at least two queries (the tool note asks for one other spelling).
   model (review_by_model): one call in a fresh context, told what it is responsible for (can the user rely on this
         answer?) and what its verdict leads to, not given a checklist.
@@ -68,7 +68,7 @@ class Review(BaseModel):
     problem: str  # empty when ok
 
 
-# Exercises 2.3 (the user's call): tell the reviewer what it is responsible for and what its verdict leads to,
+# Tell the reviewer what it is responsible for and what its verdict leads to,
 # instead of a checklist and a rule for when to flag.
 REVIEW_PROMPT = """You are the reviewer for a data assistant that answers questions about SEC 10-K data (one table:
 company, cik, period_end, metric, value; metrics: revenue, net_income, operating_cash_flow, total_assets,

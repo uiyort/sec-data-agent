@@ -1,4 +1,4 @@
-"""Week 12: does a check after the agent help? Arms on one shared answer per trial (exercises 2.2 and 2.3).
+"""Does a check after the agent help? Arms on one shared answer per trial.
 
 Run: uv run python -X utf8 evals/run_reviewer_eval.py --hard hard-002,sql-017
      (hard cases may come from either case file; the 8 control cases below always run)
@@ -13,7 +13,7 @@ Per trial:
 Every arm is graded with the same graders as run_sql_eval. Since all arms start from the same A, a difference
 between arms comes only from the checks and the redos, not from the model answering differently (paired).
 
-Keep rule, fixed before the run (exercises 2.2 ③), per arm against the arm it adds to (AB and AC against A, ABC
+Keep rule, fixed before the run, per arm against the arm it adds to (AB and AC against A, ABC
 against AB): at least 3 more passes on the hard cases; at most 1 control trial broken (PASS there, FAIL here);
 at most 2x the calls per trial on average.
 """
@@ -36,7 +36,7 @@ from agent.sql_tool import DB_PATH
 
 HARD_FILE = Path("evals/cases_hard_v0.jsonl")
 CONTROL_FILE = Path("evals/cases_sql_v0.jsonl")
-# exercises 2.1 ③: one per kind. Plain answers (could a check break a right answer?), must-refuse (could a check
+# One per kind. Plain answers (could a check break a right answer?), must-refuse (could a check
 # push the agent into answering?), aliases that are fine to use (the reviewer's item 5 could call them wrong).
 CONTROLS = ["sql-001", "sql-003", "sql-021", "sql-004", "sql-005", "sql-018", "sql-009", "sql-010"]
 HARD = sys.argv[sys.argv.index("--hard") + 1].split(",") if "--hard" in sys.argv else []

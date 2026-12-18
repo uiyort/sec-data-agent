@@ -1,4 +1,4 @@
-"""Week 12: the code checks of the reviewer layers (agent.reviewer). Offline: traces are written by hand."""
+"""The code checks of the reviewer layers (agent.reviewer). Offline: traces are written by hand."""
 from agent.reviewer import check_by_code, redo_question, shown_as, unsupported_amounts
 
 

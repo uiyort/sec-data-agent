@@ -1,6 +1,6 @@
-"""Week-3 agent loop rebuilt with LangGraph. Same interface as agent.loop.run_agent.
+"""The hand-written agent loop (agent.loop) rebuilt with LangGraph. Same interface as agent.loop.run_agent.
 
-Has a step limit (RECURSION_LIMIT), a total timeout (TIMEOUT_SECONDS) and the week-3 trace.
+Has a step limit (RECURSION_LIMIT), a total timeout (TIMEOUT_SECONDS) and the same trace format.
 Run from the project root: uv run python -m agent.graph_loop
 """
 import json
@@ -26,41 +26,41 @@ from agent.tools import TOOL_DECLS, TOOLS
 
 load_dotenv()
 
-# ---- boilerplate: wrap week-2 functions as LangChain tools ----
-# Argument schema comes from the type hints; the enums in TOOL_DECLS are NOT carried over (note this for 2.3).
+# ---- boilerplate: wrap the tool functions as LangChain tools ----
+# Argument schema comes from the type hints; the enums in TOOL_DECLS are NOT carried over.
 LC_TOOLS = [
     StructuredTool.from_function(func=TOOLS[decl.name], name=decl.name, description=decl.description)
     for decl in TOOL_DECLS
 ]
 
-# = MAX_STEPS 5 in week 3: 5 model runs + 4 tools runs = 9 node runs, plus 1 for START, which is a step of its own
+# = MAX_STEPS 5 in agent.loop: 5 model runs + 4 tools runs = 9 node runs, plus 1 for START, which is a step of its own
 # (checkpoint history of a 3-node graph: step 0 runs __start__, steps 1-3 run the nodes). So N node runs need a
-# limit of N + 1. With 9, a question that needs exactly 5 model calls lost its answer (found in week 6).
+# limit of N + 1. With 9, a question that needs exactly 5 model calls lost its answer.
 RECURSION_LIMIT = 10
-TIMEOUT_SECONDS = 30  # total time for one run_agent call, same as week 3
+TIMEOUT_SECONDS = 30  # total time for one run_agent call, same as agent.loop
 
 
-# Week 9, 4.3 (4.2): tools whose effect outlives the answer (it changes later conversations, reaches other people, or
+# Tools whose effect outlives the answer (it changes later conversations, reaches other people, or
 # cannot be undone). They run only after the user says yes. The value is the question the user sees: written here and
 # not by the model, because a fooled model could ask a misleading one.
 NEEDS_CONFIRMATION = {"save_unit_preference": "Save this setting for ALL your future conversations?"}
 
 
 class AgentState(MessagesState):
-    deadline: float  # time.monotonic() 的截止时间
-    # Week 8 (multi-turn, design B): names of the tools offered to the model in this turn; None = all of them.
+    deadline: float  # a time.monotonic() deadline
+    # Multi-turn: names of the tools offered to the model in this turn; None = all of them.
     # Saved by the checkpointer like the rest of the state, so run_graph must pass it on every turn,
     # or the previous turn's choice would carry over.
     tool_names: list[str] | None
-    approved: list[str]  # week 9, 4.3: ids of the tool calls the user said yes to, in the current step
+    approved: list[str]  # Ids of the tool calls the user said yes to, in the current step
 
 
 class AgentTimeout(Exception):
-    """超过总超时。"""
+    """The total timeout was reached."""
 
 
 def drop_old_tool_steps(messages: list) -> list:
-    """Week 8, 3.3 (design B): what the model is sent. Earlier turns keep only the question and the final answer;
+    """What the model is sent. Earlier turns keep only the question and the final answer;
     their tool calls and tool results are left out. The current turn (from the last question on) is sent whole.
 
     Only what is sent changes: the saved state keeps everything, so the trace and the checkpointer are as before.
@@ -78,12 +78,12 @@ def guard(request, execute):
     """Runs before every tool call. Two reasons not to run it; the model then gets an error as the tool's result,
     so it can go on with the turn.
 
-    1. Week 9, 2.5 (2.4: B + B): the tool was not offered this turn. bind_tools only tells the model which tools it
+    1. The tool was not offered this turn. bind_tools only tells the model which tools it
        has; ToolNode knows every tool of the graph and would run any of them.
-    2. Week 9, 4.3: the tool needs a yes from the user and this call did not get one. It only looks at state["approved"],
+    2. The tool needs a yes from the user and this call did not get one. It only looks at state["approved"],
        so if the confirm node is ever skipped by mistake, the tool does not run.
 
-    Week 15: every call gets a span here, the ones that were not run too.
+    Every call gets a span here, the ones that were not run too.
     """
     name = request.tool_call["name"]
     with tracing.step(f"execute_tool {name}", gen_ai__operation__name="execute_tool", gen_ai__tool__name=name) as span:
@@ -109,7 +109,7 @@ def checked(request, execute):
 
 def tool_error(error: Exception) -> str:
     """What the model is told when a tool raised; the same words as ToolNode's own (handle_tool_errors=True).
-    Week 15: except for ToolDown. The model cannot repair that, so it goes on up and the turn fails."""
+    Except for ToolDown. The model cannot repair that, so it goes on up and the turn fails."""
     if isinstance(error, ToolDown):
         raise error
     return TOOL_CALL_ERROR_TEMPLATE.format(error=repr(error))
@@ -125,7 +125,7 @@ def calls_to_confirm(state: AgentState) -> list[dict]:
 
 
 def confirm(state: AgentState) -> dict:
-    """Week 9, 4.3: stop and ask the user about the calls that need it. One question, one yes or no for all of them.
+    """Stop and ask the user about the calls that need it. One question, one yes or no for all of them.
 
     A node of its own, and not inside the tools node: on resume the stopped node runs again from its start, and the
     tools node may hold other calls, which would run twice. This one has no side effects, so it can.
@@ -147,14 +147,14 @@ def route(state: AgentState) -> str:
 
 
 def build_graph(tools: list, system_prompt: str | None = None, store=None):
-    """Same loop for any tool list. Week 5: the data agent (agent.sql_agent) passes only run_sql.
+    """Same loop for any tool list. The data agent (agent.sql_agent) passes only run_sql.
 
-    system_prompt (week 6) is put in front of every model call but never stored in the state,
+    system_prompt is put in front of every model call but never stored in the state,
     so the history and the trace look the same as before.
-    Week 8: tools is every tool the graph may offer; state["tool_names"] picks this turn's subset. One graph
+    tools is every tool the graph may offer; state["tool_names"] picks this turn's subset. One graph
     (one checkpointer) per agent, so a thread keeps its history when the tool choice changes between turns.
     Earlier turns are sent without their tool steps (drop_old_tool_steps).
-    store (4.2): long-term memory across threads. With a store and a user_id in the config, the user's saved
+    store: long-term memory across threads. With a store and a user_id in the config, the user's saved
     preference is added to the system prompt (agent.memory); it is read again on every call, so a preference saved
     in this turn is used from the next model call on.
     """
@@ -183,12 +183,12 @@ def build_graph(tools: list, system_prompt: str | None = None, store=None):
     builder.add_conditional_edges("model", route, ["confirm", "tools", END])
     builder.add_edge("confirm", "tools")
     builder.add_edge("tools", "model")
-    # Week 6: the checkpointer saves the state after every step, so a failed run can still show what it did.
+    # The checkpointer saves the state after every step, so a failed run can still show what it did.
     # In memory only, and it keeps every run until the process ends (fine for an eval of ~30 trials).
     return builder.compile(checkpointer=InMemorySaver(), store=store)
 
 
-graph = build_graph(LC_TOOLS)  # the week-2/4 agent; evals/run_eval.py (v0.1) runs this one
+graph = build_graph(LC_TOOLS)  # the calculator and sales agent; evals/run_eval.py runs this one
 
 
 def tool_result(content: str) -> dict:
@@ -200,11 +200,11 @@ def tool_result(content: str) -> dict:
 
 
 def build_trace(messages: list, partial: bool = False) -> dict:
-    """Rebuild the week-3 trace from the history.
+    """Rebuild agent.loop's trace format from the history.
 
     steps:      one entry per model call (each AIMessage): {"step", "input_tokens", "output_tokens"}
     tool_calls: one entry per tool call: {"name", "args", "result"}; result is matched to its call by id
-    partial:    True for a run that stopped early (week 6). The last model call may have asked for tools
+    partial:    True for a run that stopped early. The last model call may have asked for tools
                 that never ran; their result is None. In a finished run an unmatched call is still a bug.
     """
     steps = []
@@ -239,15 +239,15 @@ def run_agent(question: str) -> dict:
 def run_graph(compiled, question: str, thread_id: str | None = None, tool_names: list[str] | None = None,
               user_id: str | None = None) -> dict:
     """Run one turn through a compiled graph; returns {"text", "trace"} or {"text": None, "error", "trace"}.
-    Week 9, 4.3: or {"text": None, "ask", "thread_id", "trace"} when it stopped to ask the user something; show them
+    Or {"text": None, "ask", "thread_id", "trace"} when it stopped to ask the user something; show them
     "ask" and pass their answer to resume_graph. Without an answer, nothing is done.
 
-    Week 8: pass the same thread_id to continue a conversation. None = a new thread, so a single question
+    Pass the same thread_id to continue a conversation. None = a new thread, so a single question
     sees no other history (the evals rely on this). tool_names: this turn's tools (None = all of the graph's).
-    user_id (4.2): whose long-term memory to use; None = none.
+    user_id: whose long-term memory to use; None = none.
     """
     config = run_config(thread_id or str(uuid4()), user_id)
-    # The saved state holds every earlier turn; the trace must only show this one (week 8, 1.2 ③).
+    # The saved state holds every earlier turn; the trace must only show this one.
     start = len(compiled.get_state(config).values.get("messages", []))
     turn = {"messages": [HumanMessage(question)], "deadline": time.monotonic() + TIMEOUT_SECONDS,
             "tool_names": tool_names, "approved": []}
@@ -255,7 +255,7 @@ def run_graph(compiled, question: str, thread_id: str | None = None, tool_names:
 
 
 def resume_graph(compiled, approved: bool, thread_id: str, user_id: str | None = None) -> dict:
-    """Week 9, 4.3: go on with a turn that stopped to ask; returns the same as run_graph, for the whole turn.
+    """Go on with a turn that stopped to ask; returns the same as run_graph, for the whole turn.
 
     approved: only True is a yes. "no" is a non-empty string, so a truthiness test would read it as a yes.
     The time limit starts again: the time the user took to answer is not the agent's.
@@ -280,7 +280,7 @@ def invoke(compiled, graph_input, config: dict, start: int) -> dict:
     try:
         final = compiled.invoke(graph_input, config=config)
     except GraphRecursionError:
-        # Week 13: error_type is for code (the API maps it to a status code); error is the wording for people
+        # error_type is for code (the API maps it to a status code); error is the wording for people
         return {"text": None, "error_type": "step_limit",
                 "error": f"超过最大步数（recursion_limit={RECURSION_LIMIT}），没有得到最终回答",
                 "trace": saved_trace(compiled, config, start)}
@@ -297,7 +297,7 @@ def invoke(compiled, graph_input, config: dict, start: int) -> dict:
 
 
 def saved_trace(compiled, config: dict, start: int) -> dict:
-    """Week 6: the trace of a run that stopped early, from the last state the checkpointer saved."""
+    """The trace of a run that stopped early, from the last state the checkpointer saved."""
     messages = compiled.get_state(config).values.get("messages", [])
     return build_trace(messages[start:], partial=True)
 

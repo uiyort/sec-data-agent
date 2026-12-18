@@ -1,4 +1,4 @@
-"""Retrieval eval for find_company: no chat model, only the search itself (exercises.md 2.3).
+"""Retrieval eval for find_company: no chat model, only the search itself.
 
 Run: uv run python -X utf8 evals/run_company_eval.py
 The answer key in cases_company_v0.jsonl was picked by reading all 342 names in the DB, not from the retriever's output.

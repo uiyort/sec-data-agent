@@ -1,6 +1,6 @@
-"""Week 7, 2.2: a chart tool whose numbers come straight from the database, never from the model.
+"""A chart tool whose numbers come straight from the database, never from the model.
 
-Design (2.1): the model passes a SELECT, not numbers. The tool runs it through the same query() as run_sql
+Design: the model passes a SELECT, not numbers. The tool runs it through the same query() as run_sql
 (check_select + read-only connection), so the model has no parameter that could carry a number it copied
 or made up. Only the file path and the point count go back to the model; the numbers stay out of the context.
 """

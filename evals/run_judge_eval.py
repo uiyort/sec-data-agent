@@ -1,10 +1,10 @@
-"""Week 7, 1.2: calibrate the "says not found" judge against the user's labels, next to the regex it would replace.
+"""Calibrate the "says not found" judge against the user's labels, next to the regex it would replace.
 
 Run: uv run python -X utf8 evals/run_judge_eval.py --split dev       (tune the prompt on this one, as often as needed)
      uv run python -X utf8 evals/run_judge_eval.py --split heldout   (ONCE, after the prompt is frozen)
 Output goes to logs/run_judge_eval.log; every verdict is saved to logs/evals/judge-<split>-<timestamp>.json.
 
-Acceptance (1.2c, on heldout): 0 wrong on the N side (a judge "yes" there becomes a false pass), at most 1 wrong on
+Acceptance: 0 wrong on the N side (a judge "yes" there becomes a false pass), at most 1 wrong on
 the Y side, and no more wrong in total than the regex on the same items.
 """
 import json

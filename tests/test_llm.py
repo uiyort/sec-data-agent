@@ -18,7 +18,7 @@ def test_make_chat_model_picks_provider_by_name(monkeypatch):
 
 
 def test_model_comes_from_the_environment():
-    """Week 14: read at import, so each case needs a fresh process."""
+    """Read at import, so each case needs a fresh process."""
     def model_with(**env) -> str:
         base = {k: v for k, v in os.environ.items() if k != "AGENT_MODEL"}
         return subprocess.run([sys.executable, "-c", "from agent.llm import MODEL; print(MODEL)"], env={**base, **env},

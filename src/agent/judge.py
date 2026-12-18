@@ -1,7 +1,7 @@
-"""Week 7, 1.2: an LLM judge for one half of grade_not_found: "does the answer say the company is not in the data?"
+"""An LLM judge for one half of grade_not_found: "does the answer say the company is not in the data?"
 
 The other half ("no money amount") stays in code (MONEY in sql_graders): a clear rule is checked by code, only the
-part that depends on meaning goes to the model. The rules below are the user's labeling rules from 1.2a, and the
+part that depends on meaning goes to the model. The rules below are the labeling rules I used, and the
 judge is calibrated against the user's labels (evals/judge_not_found_v0.jsonl) before it replaces SAYS_NOT_FOUND.
 No examples in the prompt: every labeled answer is either tuning data or held-out data, and neither may leak in.
 """
@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from agent.llm import get_client
 from agent.loop import with_retry
 
-JUDGE_MODEL = "gemini-3.5-flash-lite"  # 以 AI Studio 当前显示的为准
+JUDGE_MODEL = "gemini-3.5-flash-lite"  # check the name in AI Studio
 
 JUDGE_PROMPT = """You check one answer from a financial-data assistant. The user asked about a company.
 
@@ -39,7 +39,7 @@ class Verdict(BaseModel):
 
 
 def says_not_found(question: str, answer: str) -> Verdict:
-    """Ask the judge model. An empty answer is NO without a call (labeling rule 3 in 1.2a)."""
+    """Ask the judge model. An empty answer is NO without a call (labeling rule 3)."""
     if not answer.strip():
         return Verdict(reason="empty answer", says_not_found=False)
     resp = with_retry(

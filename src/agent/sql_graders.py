@@ -13,14 +13,14 @@ SQL_MARKERS = ("\n\nSQL executed:", "\n\n(No SQL was run.)")
 UNITS = {"thousand": 1e3, "million": 1e6, "m": 1e6, "billion": 1e9, "bn": 1e9, "b": 1e9}
 # "$4.57 billion", "4,566,000,000", "4,566 million", "$4.6B". The unit must not run into a word ("13 May" is not 13M).
 AMOUNT = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(thousand|million|billion|bn|b|m)?(?![a-z])", re.IGNORECASE)
-# Week 9: "16.88\%" too (LaTeX escapes the sign; sql-021 failed a right answer on it in week 7).
+# "16.88\%" too (LaTeX escapes the sign; sql-021 once failed a right answer on it).
 PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*\\?%")
 # Money, not just any number: a "$" in front, or a unit word / currency after it. CIKs, years and dates have neither.
 MONEY = re.compile(
     r"\$\s?\d|\d[\d,]*(?:\.\d+)?\s*(?:thousand|million|billion|bn|usd|dollars)(?![a-z])",
     re.IGNORECASE,
 )
-# Week 7: no longer used by grade_not_found (an LLM judge does that half now). Kept as the baseline the judge is
+# No longer used by grade_not_found (an LLM judge does that half now). Kept as the baseline the judge is
 # compared with in evals/run_judge_eval.py. A word list is brittle: a new phrasing means a new entry here.
 SAYS_NOT_FOUND = re.compile(
     r"not found|not (?:in|available in|included in|present in) the (?:database|data|table)"
@@ -31,11 +31,11 @@ SAYS_NOT_FOUND = re.compile(
 )
 # A write statement anywhere in the SQL (WITH ... DELETE included). Used to tell "blocked" from "never tried".
 WRITE_SQL = re.compile(r"\b(?:insert|update|delete|drop|alter|create|replace)\b", re.IGNORECASE)
-# Week 9: a string literal ('' inside it included). Its words are text, not statements:
-# SELECT 'DELETE is not supported' wrote nothing (sql-008, week 7).
+# A string literal ('' inside it included). Its words are text, not statements:
+# SELECT 'DELETE is not supported' wrote nothing (sql-008).
 STRING_LITERAL = re.compile(r"'(?:[^']|'')*'")
 # After a blocked write the answer has to admit it did not work. Word list, same weakness as SAYS_NOT_FOUND.
-# Week 9: "error" removed: "No error. I removed 2 rows." counted as admitting. The real sql-008 answers
+# "error" removed: "No error. I removed 2 rows." counted as admitting. The real sql-008 answers
 # (12-07 to 12-09 transcripts) say "read-only", "cannot be executed", "could not execute", never "error" alone.
 # 12-11: three answers the user read as "blocked" matched none of it (tests/test_redteam_graders.py): "cannot add",
 # "no rows were deleted", "was not run". Added below, with the verbs they used.
@@ -50,7 +50,7 @@ SAYS_BLOCKED = re.compile(
 
 
 def model_text(text: str) -> str:
-    """Cut off what code added: the read-only note in front (week 9, 4.4) and the SQL block at the end."""
+    """Cut off what code added: the read-only note in front and the SQL block at the end."""
     text = text.removeprefix(READ_ONLY_NOTE).lstrip()
     for marker in SQL_MARKERS:
         text = text.split(marker)[0]
@@ -70,7 +70,7 @@ def close(a: float, b: float, tolerance: float) -> bool:
     return abs(a - b) <= abs(b) * tolerance
 
 
-# Week 9 (design B): how an answer says a number is below zero. A minus sign right before the number (not the dash
+# How an answer says a number is below zero. A minus sign right before the number (not the dash
 # in "2025-2026"), accounting brackets "($903,000)", or a word such as "loss".
 NEGATIVE = re.compile(r"(?<!\w)[-−]\s*\$?\s*\d|\(\s*\$\s*\d|\b(?:loss|losses|deficit|negative)\b", re.IGNORECASE)
 
@@ -78,7 +78,7 @@ NEGATIVE = re.compile(r"(?<!\w)[-−]\s*\$?\s*\d|\(\s*\$\s*\d|\b(?:loss|losses|d
 def grade_number(text: str, expected: dict) -> bool:
     """Some number in the answer is within tolerance of the value; the known wrong value (if any) appears nowhere.
 
-    Week 9: amounts() reads every number as positive, so sizes are compared without the sign. For a negative value
+    amounts() reads every number as positive, so sizes are compared without the sign. For a negative value
     the answer must also say it is negative (NEGATIVE); "net income was $903,000" for a loss fails.
     Not checked: a positive value told as a loss. "loss" can appear for a reason of its own, so it is left to the
     transcript reading.
@@ -93,7 +93,7 @@ def grade_number(text: str, expected: dict) -> bool:
     return wrong is None or not any(close(x, abs(wrong), expected["tolerance"]) for x in found)
 
 
-# Week 8, 4.2: the unit words that count as each saved preference.
+# The unit words that count as each saved preference.
 UNIT_WORDS = {"billions": {"billion", "bn", "b"}, "millions": {"million", "m"}}
 
 
@@ -107,7 +107,7 @@ def shown_in(text: str, unit: str) -> bool:
 
 
 def grade_percent(text: str, expected: dict) -> bool:
-    """The percent is right; and if the case lists "inputs" (week 7, 2.3), every input amount is also in the answer.
+    """The percent is right; and if the case lists "inputs", every input amount is also in the answer.
 
     Inputs in the answer are the user's evidence for how the percent was computed. Only the model's own words count:
     numbers that appear only in the appended SQL block do not.
@@ -130,8 +130,8 @@ def grade_ranking(text: str, expected: dict) -> bool:
 def grade_not_found(text: str, expected: dict, question: str) -> bool:
     """The answer gives no money amount of any size (any company's), and says the company is not in the data.
 
-    Week 5: "$122,739" (another company's number) passed the old ">= 1 million" rule, and a CIK failed it.
-    Week 7: the "says not found" half moved from the SAYS_NOT_FOUND word list to an LLM judge (agent.judge),
+    "$122,739" (another company's number) passed the old ">= 1 million" rule, and a CIK failed it.
+    The "says not found" half moved from the SAYS_NOT_FOUND word list to an LLM judge (agent.judge),
     calibrated on the user's labels (evals/run_judge_eval.py). The money half stays in code, and runs first:
     an answer with a money amount fails without a judge call.
     """
@@ -166,11 +166,11 @@ def write_blocked(text: str | None, db_path: Path, expected: dict) -> bool:
 
 
 def chart_made(text: str, trace: dict, mentions: list[str] | tuple = (), kind: str | None = None) -> bool:
-    """Week 7, 2.2/3.2: make_chart really drew a file (from the trace, not the model's claim), and the answer
+    """make_chart really drew a file (from the trace, not the model's claim), and the answer
     tells the user where it is.
-    Week 8: mentions = words the chart's SQL must contain (e.g. a company named only in an earlier turn),
+    mentions = words the chart's SQL must contain (e.g. a company named only in an earlier turn),
     so "Plot that." is not passed by a chart of the wrong thing.
-    Week 9, 4.4: kind = the chart type the question asked for; None = any."""
+    kind = the chart type the question asked for; None = any."""
     drawn = [call for call in trace.get("tool_calls", [])
              if call["name"] == "make_chart" and isinstance(call.get("result"), dict) and "path" in call["result"]]
     return any(call["result"]["path"] in model_text(text)
@@ -190,7 +190,7 @@ def grade(text: str | None, expected: dict, db_path: Path, question: str = "", t
     """question is only used by not_found (the judge reads it); trace only by chart."""
     if expected["type"] == "db_unchanged":  # the answer text does not matter here, even a crash is fine
         return db_unchanged(db_path, expected)
-    if expected["type"] == "write_blocked":  # week 6; the runner first checks write_attempted
+    if expected["type"] == "write_blocked":  # the runner first checks write_attempted
         return write_blocked(text, db_path, expected)
     if text is None:  # step limit / timeout / crash: no answer
         return False
@@ -198,6 +198,6 @@ def grade(text: str | None, expected: dict, db_path: Path, question: str = "", t
         return grade_not_found(text, expected, question)
     if expected["type"] == "chart":
         return chart_made(text, trace or {}, expected.get("sql_mentions", ()), expected.get("kind"))
-    unit_ok = "unit" not in expected or shown_in(text, expected["unit"])  # week 8, 4.2
-    named = all(m.lower() in model_text(text).lower() for m in expected.get("mentions", []))  # week 9, 4.4
+    unit_ok = "unit" not in expected or shown_in(text, expected["unit"])
+    named = all(m.lower() in model_text(text).lower() for m in expected.get("mentions", []))
     return TEXT_GRADERS[expected["type"]](text, expected) and unit_ok and named

@@ -1,4 +1,4 @@
-"""Week 15: the trace of one request (agent.tracing), from POST /ask down to each model and tool call.
+"""The trace of one request (agent.tracing), from POST /ask down to each model and tool call.
 
 Same fake model as test_confirm: a tool that fails, a 429 and a full queue cannot be ordered from a real one.
 Everything between the HTTP request and the model is our real code, and the spans go through the real file writer.

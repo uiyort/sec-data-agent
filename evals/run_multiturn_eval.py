@@ -1,11 +1,11 @@
-"""Multi-turn eval v0 (week 8, 2.1): grade only the last turn, on a fixed (pre-recorded) history.
+"""Multi-turn eval v0: grade only the last turn, on a fixed (pre-recorded) history.
 
 Run: uv run python -X utf8 evals/run_multiturn_eval.py --record   (once: record each case's setup turns)
      uv run python -X utf8 evals/run_multiturn_eval.py            (the eval: TRIALS per case)
      add --only mt-005 to run some cases; --record skips cases that already have a recorded history
 Output goes to logs/run_multiturn_eval.log; transcripts to logs/evals/<timestamp>.json.
 
-Design (2.1): ① only the last turn is graded; ② the earlier turns are not re-run. --record runs them once with
+Design: only the last turn is graded, and the earlier turns are not re-run. --record runs them once with
 the real agent and saves the whole history (questions, tool calls, tool results, answers) to
 evals/multiturn_prefix/<id>.json; read those files before trusting the eval, a wrong recorded answer would be
 fed to every trial. Each trial loads the history into a new thread, then asks the last question.
@@ -99,7 +99,7 @@ def evaluate(cases: list[dict]) -> None:
 
 
 if __name__ == "__main__":
-    tracing.setup()  # week 15: one trace per turn, in logs/traces.jsonl
+    tracing.setup()  # One trace per turn, in logs/traces.jsonl
     cases = [c for c in load_cases(CASES_FILE) if ONLY is None or c["id"] in ONLY]
     with tee_to_log("run_multiturn_eval", f"{MODEL} · {CASES_FILE.name} · record {RECORD} · {TRIALS} trials · only {ONLY}"):
         if RECORD:

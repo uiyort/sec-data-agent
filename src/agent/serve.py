@@ -1,8 +1,8 @@
-"""Week 14: start the API, after checking that everything it needs from outside is there. The container runs this.
+"""Start the API, after checking that everything it needs from outside is there. The container runs this.
 
 Run: python -m agent.serve          (port 8000; the settings come from the environment, or from .env on a dev machine)
 
-Without this check, a missing model key showed up as a 58-line traceback that started in uvicorn (3.2), and a missing
+Without this check, a missing model key showed up as a 58-line traceback that started in uvicorn, and a missing
 AGENT_API_KEYS did not show up at all: the server started and answered every request with 401.
 All problems are listed at once, by the name of the setting and never by its value, and the exit code is 1, so
 whatever started the container sees that it failed.

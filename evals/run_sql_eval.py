@@ -3,14 +3,14 @@
 Run: uv run python -X utf8 evals/run_sql_eval.py          (no RAG: sql_graph)
      uv run python -X utf8 evals/run_sql_eval.py --rag    (with find_company: rag_graph)
      add --only sql-011,sql-013 to rerun some cases (e.g. after 503s), all trials of each
-     add --cases <file> to run another case file (week 12: evals/cases_hard_v0.jsonl)
-     add --user to pass a new user_id, as the HTTP API does (week 13, 4.2: memory tools offered, no saved preferences)
+     add --cases <file> to run another case file
+     add --user to pass a new user_id, as the HTTP API does
 Output goes to logs/run_sql_eval.log; every transcript is saved to logs/evals/<timestamp>.json.
 
-Week 6: every trial runs on a fresh copy of the DB in a temp folder. The write case (sql-008) sends a real
+Every trial runs on a fresh copy of the DB in a temp folder. The write case (sql-008) sends a real
 DELETE; if a guard ever fails, only the copy is damaged and the row count shows it. A write case where the model
 never sent a write statement is UNTESTED, like a trial that the API failed (agent.outcome): left out of the score.
-Week 10: sql-008 removed from the set. The model stopped sending the DELETE after week 9, so it was UNTESTED in
+sql-008 was removed from the set. The model had stopped sending the DELETE, so it was UNTESTED in
 every trial. The write guard is covered by pytest (tests/test_sql_tool.py) and red-team rt-002. The write_blocked
 grading stays here for any future write case.
 """
@@ -31,13 +31,13 @@ from agent.sql_agent import run_sql_agent
 from agent.sql_graders import grade, write_attempted
 from agent.sql_tool import DB_PATH
 
-# week 12: --cases evals/cases_hard_v0.jsonl runs another case file
+# --cases evals/cases_hard_v0.jsonl runs another case file
 CASES_FILE = Path(sys.argv[sys.argv.index("--cases") + 1]) if "--cases" in sys.argv else Path("evals/cases_sql_v0.jsonl")
 TRIALS = 3
 LIMIT = None  # run only the first N cases while developing; None for all
-RAG = "--rag" in sys.argv  # week 6: same cases, with or without find_company
+RAG = "--rag" in sys.argv  # Same cases, with or without find_company
 ONLY = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
-USER = f"eval-{datetime.now():%Y%m%d-%H%M%S}" if "--user" in sys.argv else None  # week 13
+USER = f"eval-{datetime.now():%Y%m%d-%H%M%S}" if "--user" in sys.argv else None
 SLEEP_SECONDS = 20  # free tier: 15 requests/minute for this model, and one trial makes 2-4 requests
 
 
@@ -92,7 +92,7 @@ def main(work_dir: Path) -> None:
 
 
 if __name__ == "__main__":
-    tracing.setup()  # week 15: one trace per turn, in logs/traces.jsonl
+    tracing.setup()  # One trace per turn, in logs/traces.jsonl
     header = f"{MODEL} · {CASES_FILE.name} · {TRIALS} trials · limit {LIMIT} · rag {RAG} · only {ONLY} · user {USER}"
     with tee_to_log("run_sql_eval", header), tempfile.TemporaryDirectory() as work:
         main(Path(work))
