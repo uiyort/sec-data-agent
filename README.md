@@ -5,7 +5,7 @@ Ask about U.S. public companies' 10-K financials in plain English. Every number 
 - **Read-only, and it asks first.** The database cannot be changed through the agent. The one action that outlasts a conversation (saving a display preference) waits for a "yes" from the user, and the default is no.
 - **Measured before it was trusted.** Eval sets for single questions, conversations, memory and attacks, with the pass line written down before each run.
 
-**Live demo:** `<LIVE_URL>` (needs a demo key, see [Try it](#try-it)) · **Video:** `<VIDEO_LINK>` · **Eval report:** [docs/eval-report.md](docs/eval-report.md) · **Design trade-offs:** [docs/tradeoffs.md](docs/tradeoffs.md)
+**Video:** `<VIDEO_LINK>` · **Eval report:** [docs/eval-report.md](docs/eval-report.md) · **Design trade-offs:** [docs/tradeoffs.md](docs/tradeoffs.md)
 
 ## Results
 
@@ -20,7 +20,7 @@ Ask about U.S. public companies' 10-K financials in plain English. Every number 
 
 Each line is one run of a script in [`evals/`](evals/); the report says which run, what failed and why. Model: `gemini-3.5-flash-lite` on the free tier. A run that failed because the model API was down counts as *not tested*, never as a pass.
 
-**What didn't work:** adding retrieval for company names (RAG) first made the agent *worse*: on new questions it fell from 16/18 to 9/18, because it started saying "not in the data" for companies that were there. The [eval report](docs/eval-report.md#what-did-not-work) has this and a reviewer agent that was tried and removed.
+**What didn't work:** adding retrieval for company names (RAG) first made the agent *worse*: on new questions it fell from 16/18 to 9/18, because it started saying "not in the data" for companies that were there. Once fixed, it gained nothing on the hard cases and cost 41% more, so the deployed agent does not use it. The [eval report](docs/eval-report.md#what-did-not-work) has this, a reviewer agent that was tried and removed, and three more.
 
 ## How it works
 
@@ -44,12 +44,7 @@ flowchart LR
 
 ## Try it
 
-**Online:** the live demo is behind a key because it runs on a free model quota. Request a demo key through the contact on my GitHub profile. A key allows 30 questions a day.
-
-```bash
-curl -X POST "$URL/ask" -H "X-API-Key: $KEY" -H "Content-Type: application/json" \
-  -d '{"question": "What was Procter & Gamble'\''s net profit margin in fiscal year 2026?"}'
-```
+**Online:** the service runs on Cloud Run, but it is private: it uses a free-tier model key, and the free tier's terms and daily quota do not suit an open endpoint. The video (`<VIDEO_LINK>`) shows it running, and the Cloud Run eval results above come from it.
 
 **On your machine** (Python 3.12 and [uv](https://docs.astral.sh/uv/)):
 
@@ -77,7 +72,7 @@ docker run -p 8000:8000 -e GEMINI_API_KEY -e AGENT_API_KEYS="dev-key:alice" data
 - **Charts can't be seen through the API.** The chart is saved on the server; there is no web front end to show it.
 - **Small data set.** 2026 Q3 10-K filings only: 342 companies, 5 metrics (revenue, net income, operating cash flow, total assets, total liabilities).
 - **Free-tier model.** Questions may be used by Google to improve its products, so don't ask about anything private.
-- **The live demo ends around 2027-03-17,** when the cloud trial account expires. It is never upgraded, so it can't be charged.
+- **The Cloud Run service stops around 2027-03-17,** when the cloud trial account expires. It is never upgraded, so it can't be charged.
 
 ## Repository
 
