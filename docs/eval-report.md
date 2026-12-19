@@ -84,7 +84,7 @@ The project was built one step (one topic) at a time, in this order. A score is 
 
 **1. Retrieval for company names (RAG) first made the agent worse.**
 An embedding search (`find_company`) was added so that the agent could find "Herman Miller" under its database name. On six new questions it fell from 16/18 to 9/18. All nine failures had the same shape: the right company was the first candidate, and the agent answered "not in the data" without running any SQL. The cause was a note I had written to fix an earlier case, which made "not found" the default whenever a match was not *clearly* the same company. It fixed one case and broke six.
-Changing the note to "say why you think it is the same company" brought those questions to 15/15. But on small companies the model does not know, RAG and no-RAG both scored 12/15, and RAG cost 41% more. **The deployed agent does not use RAG.**
+Changing the note to "say why you think it is the same company" brought the five questions behind those failures from 6/15 to 15/15. But on small companies the model does not know, RAG and no-RAG both scored 12/15, and RAG cost 41% more. **The deployed agent does not use RAG.**
 *Lesson:* an eval set needs both kinds of questions, those that must be refused and those that must not be, or a fix for one breaks the other unseen.
 
 **2. A reviewer agent, tried and removed.**

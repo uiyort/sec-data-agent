@@ -32,7 +32,7 @@ The cause was a note I had written myself. Earlier, one question had failed beca
 
 What made this visible was that the eval set already held two kinds of questions: ones the agent **must** refuse (a company that is not in the data) and ones it **must not** refuse (a company that is there under another name). My fix had been checked against the first kind only. With both in the set, the trade showed up immediately.
 
-I changed the note from "say not found by default" to "say why you think it is the same company". Those questions went to 15/15.
+I changed the note from "say not found by default" to "say why you think it is the same company". The five questions behind those failures went from 6/15 to 15/15.
 
 Then the second no. On small companies that the model does not already know, the agent scored 12/15 with retrieval and 12/15 without it, and retrieval cost 41% more. The deployed agent does not use it.
 
