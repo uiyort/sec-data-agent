@@ -5,7 +5,9 @@ Ask about U.S. public companies' 10-K financials in plain English. Every number 
 - **Read-only, and it asks first.** The database cannot be changed through the agent. The one action that outlasts a conversation (saving a display preference) waits for a "yes" from the user, and the default is no.
 - **Measured before it was trusted.** Eval sets for single questions, conversations, memory and attacks, with the pass line written down before each run.
 
-**Video:** `<VIDEO_LINK>` · **Eval report:** [docs/eval-report.md](docs/eval-report.md) · **Design trade-offs:** [docs/tradeoffs.md](docs/tradeoffs.md) · **Blog post:** [Five evals that told me no](docs/blog/five-evals-that-told-me-no.md)
+**Video:** https://github.com/user-attachments/assets/85f50cec-f4df-471e-af0c-9ecbb774080e
+
+ · **Eval report:** [docs/eval-report.md](docs/eval-report.md) · **Design trade-offs:** [docs/tradeoffs.md](docs/tradeoffs.md) · **Blog post:** [Five evals that told me no](docs/blog/five-evals-that-told-me-no.md)
 
 ## Results
 
