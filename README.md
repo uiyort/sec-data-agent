@@ -5,9 +5,11 @@ Ask about U.S. public companies' 10-K financials in plain English. Every number 
 - **Read-only, and it asks first.** The database cannot be changed through the agent. The one action that outlasts a conversation (saving a display preference) waits for a "yes" from the user, and the default is no.
 - **Measured before it was trusted.** Eval sets for single questions, conversations, memory and attacks, with the pass line written down before each run.
 
-**Video:** https://github.com/user-attachments/assets/85f50cec-f4df-471e-af0c-9ecbb774080e
+**Demo video** (2 minutes; the narration is computer-generated):
 
- · **Eval report:** [docs/eval-report.md](docs/eval-report.md) · **Design trade-offs:** [docs/tradeoffs.md](docs/tradeoffs.md) · **Blog post:** [Five evals that told me no](docs/blog/five-evals-that-told-me-no.md)
+https://github.com/user-attachments/assets/85f50cec-f4df-471e-af0c-9ecbb774080e
+
+**Eval report:** [docs/eval-report.md](docs/eval-report.md) · **Design trade-offs:** [docs/tradeoffs.md](docs/tradeoffs.md) · **Blog post:** [Five evals that told me no](docs/blog/five-evals-that-told-me-no.md)
 
 ## Results
 
@@ -46,7 +48,7 @@ flowchart LR
 
 ## Try it
 
-**Online:** the service runs on Cloud Run, but it is private: it uses a free-tier model key, and the free tier's terms and daily quota do not suit an open endpoint. The video (`<VIDEO_LINK>`) shows it running, and the Cloud Run eval results above come from it.
+**Online:** the service runs on Cloud Run, but it is private: it uses a free-tier model key, and the free tier's terms and daily quota do not suit an open endpoint. The demo video above shows the same code running on my machine; the Cloud Run results in the table come from the deployed service.
 
 **On your machine** (Python 3.12 and [uv](https://docs.astral.sh/uv/)):
 
